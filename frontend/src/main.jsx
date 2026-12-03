@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AuthForm from './AuthForm';
+import { BrandLink } from './Brand';
 import { Dashboard, Profile } from './StudentPages';
 import Skills from './Skills';
 import Integrations from './Integrations';
@@ -49,7 +50,7 @@ function App() {
   return <div className="shell">
     {menu && <button className="scrim" aria-label="Dismiss navigation" onClick={() => setMenu(false)}/>}
     <aside id="student-sidebar" className={'sidebar' + (menu ? ' opened' : '')}>
-      <a className="brand" href={account ? '/skills' : '/login'}><GraduationCap size={30}/>EDULINK</a>
+      <BrandLink href={account ? '/skills' : '/login'}/>
       <nav aria-label="Student navigation">{account ? pages.map(([path,label,,Icon]) =>
         <a key={path} href={path} aria-current={path === route ? 'page' : undefined}><Icon/>{label}</a>) :
         <><a href="/login" aria-current={!register ? 'page' : undefined}><UserRound/>Student sign in</a>
@@ -58,7 +59,8 @@ function App() {
     </aside>
     <div className="workspace"><header className="topbar">
       <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="student-sidebar" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
-      <label className="college"><Building2/><select aria-label="College"><option>EDULINK Demo College</option></select><ChevronDown size={14}/></label>
+      <BrandLink mobile href={account ? '/skills' : '/login'}/>
+      <label className="college" title="EDULINK Demo College"><Building2/><select aria-label="College"><option>EDULINK Demo College</option></select><ChevronDown size={14}/></label>
       {account && <div className="identity"><button className="bell" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}><Bell size={19}/></button>
         {notifications && <section className="popover"><h2>Notifications</h2>{pending.length ? pending.map(p => <p key={p.id}>{p.title} · Pending review</p>) : <p>No pending reviews.</p>}</section>}
         <a className="person" href="/profile"><span className="avatar">{profile.name.split(/\s+/).slice(0,2).map(n => n[0]).join('')}</span><span><strong>{profile.name}</strong><small>B.Tech · {profile.branch}</small></span></a></div>}

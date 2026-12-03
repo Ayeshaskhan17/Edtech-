@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Brand } from './Brand';
 import { readStore, writeStore, verifier, sample, emptyPortfolio } from './demo';
 
 export function ProfileFields({ profile = {}, includeEmail = true }) {
@@ -51,7 +52,7 @@ export default function AuthForm({ register }) {
   }
   return <div className="auth-layout">
 
-    <section className="card auth"><h1>{register ? 'Create an account' : 'Student sign in'}</h1>
+    <section className="card auth"><Brand full/><h1>{register ? 'Create an account' : 'Student sign in'}</h1>
       <p className="muted">Local demo · Use a sample email and password in this tab.</p>
       <form onSubmit={submit}>
         {register ? <ProfileFields/> : <label>Email<input name="email" type="email" autoComplete="email" required /></label>}
