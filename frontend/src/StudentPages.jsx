@@ -1,80 +1,63 @@
-import React, { useEffect, useState } from 'react';
-import { supabase } from './supabase';
+import React, { useEffect, useRef, useState } from 'react';
+import { ProfileFields } from './AuthForm';
+import { statusOf } from './demo';
 
-const fields = 'name,branch,graduation_year,bio';
-
-function ProfileForm({ profile, onSaved, userId, onExpired }) {
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  async function save(event) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const changes = {
-      name: form.get('name').trim(), branch: form.get('branch').trim(),
-      graduation_year: Number(form.get('year')), bio: form.get('bio').trim(),
-    };
-    if (!changes.name || !changes.branch) {
-      setMessage('Enter a name and branch.');
-      return;
-    }
-    setBusy(true);
-    setMessage('');
-    try {
-      const { data, error, status } = await supabase.from('student_profiles')
-        .update(changes).eq('user_id', userId).select(fields).single();
-      if (status === 401) return onExpired();
-      if (error) throw error;
-      onSaved(data);
-      setMessage('Profile saved.');
-    } catch {
-      setMessage('Could not save your profile. Check your connection and try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return <section className="card"><h1>Edit profile</h1>
-    <form onSubmit={save} onChange={() => setMessage('')}>
-      <label>Name<input name="name" required maxLength={100} defaultValue={profile.name} autoComplete="name" /></label>
-      <label>Branch<input name="branch" required maxLength={100} defaultValue={profile.branch} /></label>
-      <label>Graduation year<input name="year" type="number" required min="1900" max="2100" defaultValue={profile.graduation_year} /></label>
-      <label>Short bio (optional)<textarea name="bio" maxLength={500} rows={4} defaultValue={profile.bio} /></label>
-      <button disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
-    </form><p role="status">{message}</p>
-  </section>;
+export function Badge({ state }) {
+  return <span className={'badge ' + state.toLowerCase()}>{state}</span>;
 }
 
-export default function StudentPages({ user, edit, onExpired }) {
-  const [profile, setProfile] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      setFailed(false);
-      try {
-        const { data, error, status } = await supabase.from('student_profiles')
-          .select(fields).eq('user_id', user.id).abortSignal(controller.signal).single();
-        if (controller.signal.aborted) return;
-        if (status === 401) return onExpired();
-        if (error) throw error;
-        setProfile(data);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
-    }
-    load();
-    return () => controller.abort();
-  }, [user.id, attempt, onExpired]);
+export function Dialog({ title, close, children }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current.showModal(); }, []);
+  return <dialog ref={ref} aria-labelledby="dialog-title" onClose={close}>
+    <div className="row"><h2 id="dialog-title">{title}</h2><button aria-label="Close dialog" className="secondary" onClick={close}>×</button></div>
+    {children}
+  </dialog>;
+}
 
-  if (failed) return <section className="card"><p role="alert">Could not load your profile.</p>
-    <button onClick={() => setAttempt(attempt + 1)}>Try again</button></section>;
-  if (!profile) return <p role="status">Loading your profile…</p>;
-  if (edit) return <ProfileForm profile={profile} userId={user.id} onSaved={setProfile} onExpired={onExpired} />;
-  const complete = profile.name && profile.branch && profile.graduation_year;
-  return <section className="card"><h1>{profile.name ? 'Welcome, ' + profile.name : 'Welcome to your dashboard'}</h1>
-    <h2>Student profile</h2>
-    <p>{complete ? 'Complete' : 'Incomplete — add your name, branch, and graduation year.'}</p>
-    {complete && <p>{profile.branch} · Class of {profile.graduation_year}</p>}
-    <a href="/profile">Edit profile</a>
-  </section>;
+export function Dashboard({ data }) {
+  const { profile, skills, proofs } = data;
+  const verified = skills.filter(s => statusOf(s) === 'Verified');
+  const pending = proofs.filter(p => p.pending);
+  const completion = Object.values(profile).filter(Boolean).length * 20;
+  return <>
+    <section className="welcome"><span className="eyebrow">Student dashboard</span><h1>Welcome, {profile.name.split(' ')[0]}.</h1>
+      <p>{profile.branch} · Class of {profile.year}</p></section>
+    <div className="stats">{[[completion + '%', 'Profile completion', '/profile'], [verified.length, 'Verified skills', '/skills'], [pending.length, 'Evidence awaiting review', '/skills']].map(([n, label, url]) =>
+      <a className="card stat" href={url} key={label}><span>{label}</span><strong>{n}</strong></a>)}</div>
+    <div className="columns"><section className="card"><h2>Verified skills</h2>
+      {verified.length ? verified.map(s => <div className="item" key={s.skill_id}><strong>{s.display_name}</strong><Badge state="Verified"/></div>) : <p>No verified skills yet.</p>}
+      <a href="/skills">View skills &amp; evidence →</a></section>
+      <section className="card"><h2>Evidence awaiting review</h2>{pending.length ? pending.map(p =>
+        <div className="item" key={p.id}><div><strong>{p.title}</strong><small>{p.kind}</small></div></div>) : <p>No evidence awaiting review.</p>}</section></div>
+  </>;
+}
+
+export function Profile({ data, update }) {
+  const { profile, skills } = data;
+  const [editing, setEditing] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [notice, setNotice] = useState('');
+  function save(e) {
+    e.preventDefault();
+    const values = Object.fromEntries(new FormData(e.currentTarget));
+    update({ ...data, profile: { ...profile, name: values.name.trim(), branch: values.branch.trim(), year: Number(values.year), bio: values.bio.trim() } });
+    setEditing(false);
+    setNotice('Profile saved.');
+  }
+  return <><h1>Student profile</h1><section className="card">
+    {editing ? <form onSubmit={save}><ProfileFields profile={profile} includeEmail={false}/>
+      <label>Email<input value={profile.email} readOnly type="email"/></label>
+      <div className="field"><label htmlFor="profile-bio">Short bio</label><textarea id="profile-bio" name="bio" defaultValue={profile.bio} maxLength={500} rows={4}/></div>
+      <div className="actions"><button>Save profile</button><button type="button" className="secondary" onClick={() => setEditing(false)}>Cancel</button></div>
+    </form> : <><div className="row"><div><h2>{profile.name}</h2><p>{profile.email}</p></div>
+      <button className="secondary" onClick={() => {setEditing(true); setNotice('');}}>Edit profile</button></div>
+      <dl><dt>Branch</dt><dd>{profile.branch}</dd><dt>Graduation year</dt><dd>{profile.year}</dd><dt>Short bio</dt><dd>{profile.bio || 'Add a short bio.'}</dd></dl>
+      <div><button onClick={() => setPreview(true)}>Preview resume</button></div></>}
+    {notice && <p role="status">{notice}</p>}</section>
+    {preview && <Dialog title="Resume preview" close={() => setPreview(false)}><article className="resume">
+      <h2>{profile.name}</h2><p>{profile.email}</p><h3>Education</h3><p>{profile.branch} · Class of {profile.year}</p>
+      {profile.bio && <><h3>About</h3><p>{profile.bio}</p></>}
+      {skills.length > 0 && <><h3>Skills</h3>{skills.map(s => <p key={s.skill_id}>{s.display_name} · {statusOf(s)}</p>)}</>}
+    </article></Dialog>}</>;
 }

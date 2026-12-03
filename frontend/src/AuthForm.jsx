@@ -1,44 +1,65 @@
 import React, { useState } from 'react';
-import { supabase } from './supabase';
+import { readStore, writeStore, verifier, sample, emptyPortfolio } from './demo';
 
-export default function AuthForm({ register, notice }) {
-  const [busy, setBusy] = useState(false);
+export function ProfileFields({ profile = {}, includeEmail = true }) {
+  return <>
+    <label>Name<input name="name" required pattern=".*\S.*" maxLength={100} defaultValue={profile.name} autoComplete="name" /></label>
+    {includeEmail && <label>Email<input name="email" type="email" required defaultValue={profile.email} autoComplete="email" /></label>}
+    <div className="pair"><label>Branch<input name="branch" required pattern=".*\S.*" maxLength={100} defaultValue={profile.branch} /></label>
+    <label>Graduation year<input name="year" type="number" min="1900" max="2100" required defaultValue={profile.year} /></label></div>
+  </>;
+}
+
+export default function AuthForm({ register }) {
   const [message, setMessage] = useState('');
-
+  const [busy, setBusy] = useState(false);
+  function enter(store, id) {
+    writeStore({ ...store, active: id });
+    location.replace('/dashboard');
+  }
+  function demo() {
+    const store = readStore();
+    if (!store.accounts.some(a => a.id === 'sample')) store.accounts.push({ id: 'sample', portfolio: sample });
+    enter(store, 'sample');
+  }
   async function submit(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const credentials = { email: form.get('email').trim(), password: form.get('password') };
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const email = values.email.trim().toLowerCase();
+    const store = readStore();
+    const account = store.accounts.find(a => a.portfolio.profile.email.toLowerCase() === email);
     setBusy(true);
     setMessage('');
     try {
-      const { data, error } = register
-        ? await supabase.auth.signUp({
-            ...credentials,
-            options: { emailRedirectTo: window.location.origin + '/dashboard' },
-          })
-        : await supabase.auth.signInWithPassword(credentials);
-      if (error) throw error;
-      if (register && !data.session) {
-        setMessage('Check your email for a confirmation link. If you already confirmed your account, sign in.');
+      if (register) {
+        if (account || email === sample.profile.email) throw Error('This email already has a local demo account.');
+        const id = crypto.randomUUID();
+        const profile = { email, name: values.name.trim(), branch: values.branch.trim(), year: Number(values.year), bio: '' };
+        store.accounts.push({ id, portfolio: emptyPortfolio(profile), verifier: await verifier(values.password, id) });
+        enter(store, id);
+      } else {
+        if (!account?.verifier || account.verifier !== await verifier(values.password, account.id)) {
+          throw Error('Email or password does not match an account registered in this tab.');
+        }
+        enter(store, account.id);
       }
     } catch (error) {
-      setMessage(error.message || 'Unable to connect. Please try again.');
-    } finally {
-      setBusy(false);
-    }
+      setMessage(error.message);
+    } finally { setBusy(false); }
   }
-
-  return <section className="card">
-    <h1>{register ? 'Create a student account' : 'Student sign in'}</h1>
-    <form onSubmit={submit}>
-      <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-      <label>Password<input name="password" type="password" required minLength={register ? 8 : undefined}
-        autoComplete={register ? 'new-password' : 'current-password'} /></label>
-      {register && <small>Use at least 8 characters.</small>}
-      <button disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
-    </form>
-    <p role="status">{message || notice}</p>
-    <a href={register ? '/login' : '/register'}>{register ? 'Back to sign in' : 'Create a student account'}</a>
-  </section>;
+  return <div className="auth-layout">
+    <aside className="cover"><span className="eyebrow">Student portfolio</span><h2>Placement<br/>workspace</h2>
+      <div className="cover-art" aria-hidden="true"><div/><div/><div/></div></aside>
+    <section className="card auth"><h1>{register ? 'Create an account' : 'Student sign in'}</h1>
+      <p className="muted">Local demo · Use a sample email and password in this tab.</p>
+      <form onSubmit={submit}>
+        {register ? <ProfileFields/> : <label>Email<input name="email" type="email" autoComplete="email" required /></label>}
+        <label>Password<input name="password" type="password" required minLength={register ? 8 : 1} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+        {register && <small>Use at least 8 characters.</small>}
+        <button disabled={busy}>{register ? 'Create account' : 'Sign in'}</button>
+      </form>
+      {message && <p role="alert">{message}</p>}
+      <button className="secondary" disabled={busy} onClick={demo}>Demo sign-in →</button>
+      <a href={register ? '/login' : '/register'}>{register ? 'Back to sign in' : 'Register a student account'}</a>
+    </section></div>;
 }

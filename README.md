@@ -1,8 +1,24 @@
 # EDULINK
 
-EDULINK uses React, Vite, Tailwind CSS, and FastAPI. The student profile milestone on `feature/student-profile` uses Supabase Auth and PostgreSQL. The frontend calls Supabase with a publishable key and the signed-in user's access token. PostgreSQL validates profile edits and enforces ownership.
+EDULINK uses React, Vite, Tailwind CSS, and FastAPI. The current Member 1 frontend on `feature/student-profile` is a standalone browser demo.
 
-## Set up student authentication and profiles
+## Run the student frontend
+
+From the repository root in PowerShell:
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open `http://localhost:5173/login` and choose **Demo sign-in** for a populated portfolio, or use `/register` to create an empty local account. Use synthetic details. The dashboard, profile and resume preview, skills and evidence, and GitHub demo are available at `/dashboard`, `/profile`, `/skills`, and `/integrations`. Data persists across reloads and sign-outs in the same browser tab. Closing the tab ends the demo session. Sample GitHub repositories are bundled with the frontend. No credentials, environment file, or backend service are needed.
+
+Run `npm.cmd run build` for a production build. Rollup uses its WebAssembly distribution for Windows Application Control compatibility. Use `npm` in place of `npm.cmd` on macOS/Linux.
+
+## Earlier Supabase profile milestone
+
+The following setup applies to the integrated frontend at commit `acf1139`. The current demo uses local state.
 
 1. Use a dedicated Supabase development project. In SQL Editor, open a new query, paste the complete contents of `database/migrations/001_student_profiles.sql`, and run it once as the project database owner. The migration assigns existing and new users to the synthetic EDULINK Demo College.
 2. Enable the Email provider and new user signups in Authentication. Set the Site URL to `http://localhost:5173` and add `http://localhost:5173/dashboard` to Redirect URLs. Choose the project's email confirmation policy. With confirmation enabled, a student follows the emailed link before entering the dashboard. With it disabled, registration signs the student in immediately. Use a development inbox you control.

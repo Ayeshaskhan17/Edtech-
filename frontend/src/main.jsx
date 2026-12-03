@@ -1,72 +1,41 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AuthForm from './AuthForm';
-import StudentPages from './StudentPages';
-import { supabase } from './supabase';
+import { Dashboard, Profile } from './StudentPages';
+import Skills from './Skills';
+import Integrations from './Integrations';
+import { readStore, writeStore } from './demo';
 import './index.css';
 
-// Auth may strip callback parameters while it initializes.
-const callbackParams = new URLSearchParams(window.location.hash.slice(1));
-const badLink = callbackParams.has('error') || new URLSearchParams(location.search).has('error');
-
+const pages = [
+  ['/dashboard', 'Dashboard', Dashboard], ['/profile', 'Profile', Profile],
+  ['/skills', 'Skills & Evidence', Skills], ['/integrations', 'Integrations', Integrations],
+];
 function App() {
-  const [session, setSession] = useState(undefined);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(badLink ? 'This confirmation link is invalid or expired. Try registering again.' : '');
-  const [logoutError, setLogoutError] = useState('');
-  useEffect(() => {
-    if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((event, next) => {
-      if (event === 'SIGNED_OUT' || (!next && ['/dashboard', '/profile'].includes(location.pathname))) {
-        setNotice(badLink ? 'Your confirmation link has expired. Try registering again.' : 'Please sign in to access your dashboard.');
-      }
-      setSession(next);
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  const expire = useCallback(() => {
-    setSession(null);
-    setNotice('Your session has expired. Please sign in again.');
-    void supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-  }, []);
-
-  const path = location.pathname;
-  const register = !session && path === '/register';
-  const edit = !!session && path === '/profile';
-  const effectivePath = session ? (edit ? '/profile' : '/dashboard') : (register ? '/register' : '/login');
-  useEffect(() => {
-    if (session !== undefined && path !== effectivePath) history.replaceState(null, '', effectivePath);
-  }, [session, path, effectivePath]);
-
-  async function logout() {
-    setBusy(true);
-    setLogoutError('');
-    try {
-      const { error } = await supabase.auth.signOut({ scope: 'local' });
-      if (error) throw error;
-      setNotice('You have signed out.');
-    } catch {
-      setLogoutError('Could not sign out. Check your connection and try again.');
-    } finally {
-      setBusy(false);
-    }
+  const [store, setStore] = useState(readStore);
+  const account = store.accounts.find(a => a.id === store.active);
+  const page = pages.find(([path]) => path === location.pathname) || pages[0];
+  const register = !account && location.pathname === '/register';
+  const route = account ? page[0] : register ? '/register' : '/login';
+  React.useEffect(() => {
+    if (location.pathname !== route) history.replaceState(null, '', route);
+    document.title = (account ? page[1] : register ? 'Register' : 'Student sign in') + ' | EDULINK';
+  }, [account, page, route, register]);
+  function update(portfolio) {
+    const next = { ...store, accounts: store.accounts.map(a => a.id === account.id ? { ...a, portfolio } : a) };
+    writeStore(next);
+    setStore(next);
   }
-
-  return <><header><div className="bar">
-    <a className="brand" href={session ? '/dashboard' : '/login'}>EDULINK</a>
-    {session && <nav aria-label="Student navigation">
-      <a href="/dashboard" aria-current={edit ? undefined : 'page'}>Dashboard</a>
-      <a href="/profile" aria-current={edit ? 'page' : undefined}>Profile</a>
-      <button className="link" disabled={busy} onClick={logout}>{busy ? 'Signing out…' : 'Sign out'}</button>
-    </nav>}
-  </div></header><main>
-    {session && logoutError && <p role="alert">{logoutError}</p>}
-    {!supabase ? <p role="alert">Set the Supabase URL and publishable key in the frontend environment, then restart Vite.</p>
-      : session === undefined ? <p role="status">Checking your session…</p>
-      : session ? <StudentPages key={session.user.id} user={session.user} edit={edit} onExpired={expire} />
-      : <AuthForm key={effectivePath} register={register} notice={notice} />}
-  </main></>;
+  function logout() {
+    writeStore({ ...store, active: null });
+    location.replace('/login');
+  }
+  const Page = page[2];
+  return <><header><div className="bar"><a className="brand" href={account ? '/dashboard' : '/login'}>
+    <span aria-hidden="true" className="mark">E</span> EDULINK</a>
+    {account && <nav aria-label="Student navigation">{pages.map(([path, label]) =>
+      <a key={path} href={path} aria-current={path === route ? 'page' : undefined}>{label}</a>)}</nav>}
+    {account ? <button className="secondary" onClick={logout}>Sign out</button> : <span className="demo-label">Student demo</span>}
+  </div></header><main>{account ? <Page data={account.portfolio} update={update}/> : <AuthForm register={register}/>}</main></>;
 }
-
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<App/>);
