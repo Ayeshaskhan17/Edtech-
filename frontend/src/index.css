@@ -1,1 +1,20 @@
 @import "tailwindcss";
+
+body { @apply min-h-screen bg-slate-50 text-slate-900 antialiased; }
+header { @apply border-b border-slate-200 bg-white; }
+.bar { @apply mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-5; }
+.brand { @apply font-bold tracking-widest text-slate-900 no-underline; }
+nav { @apply flex items-center gap-4 text-sm; }
+main { @apply mx-auto max-w-2xl px-5 py-12; }
+.card { @apply grid gap-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9; }
+h1 { @apply text-3xl font-semibold tracking-tight; }
+h2 { @apply text-lg font-semibold; }
+form, label { @apply grid gap-2; }
+form { @apply gap-4; }
+label { @apply font-medium; }
+input, textarea { @apply w-full rounded-md border border-slate-400 px-3 py-2 font-normal; }
+button { @apply cursor-pointer rounded-md bg-slate-900 px-4 py-2 font-semibold text-white disabled:cursor-wait disabled:opacity-60; }
+a, .link { @apply text-blue-800 underline underline-offset-4; }
+.link { @apply bg-transparent p-0 font-normal; }
+[aria-current="page"] { @apply font-bold; }
+p:empty { display: none; }
