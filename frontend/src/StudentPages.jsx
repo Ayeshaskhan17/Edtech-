@@ -2,8 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ProfileFields } from './AuthForm';
 import { statusOf } from './demo';
 
+import { BadgeCheck, CircleDashed, Eye, History, Link2, CircleCheck, CircleMinus } from 'lucide-react';
+
 export function Badge({ state }) {
-  return <span className={'badge ' + state.toLowerCase()}>{state}</span>;
+  const Icon = { Verified: BadgeCheck, Claimed: CircleDashed, Observed: Eye, Expired: History, 'Evidence-linked': Link2, Connected: CircleCheck }[state] || CircleMinus;
+  return <span className={'badge ' + state.toLowerCase()}><Icon size={14}/>{state}</span>;
 }
 
 export function Dialog({ title, close, children }) {
@@ -34,7 +37,7 @@ export function Dashboard({ data }) {
 }
 
 export function Profile({ data, update }) {
-  const { profile, skills } = data;
+  const { profile } = data;
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState(false);
   const [notice, setNotice] = useState('');
@@ -55,9 +58,13 @@ export function Profile({ data, update }) {
       <dl><dt>Branch</dt><dd>{profile.branch}</dd><dt>Graduation year</dt><dd>{profile.year}</dd><dt>Short bio</dt><dd>{profile.bio || 'Add a short bio.'}</dd></dl>
       <div><button onClick={() => setPreview(true)}>Preview resume</button></div></>}
     {notice && <p role="status">{notice}</p>}</section>
-    {preview && <Dialog title="Resume preview" close={() => setPreview(false)}><article className="resume">
+    {preview && <Resume data={data} close={() => setPreview(false)}/>}</>;
+}
+
+export function Resume({ data: { profile, skills }, close }) {
+  return <Dialog title="Resume preview" close={close}><article className="resume">
       <h2>{profile.name}</h2><p>{profile.email}</p><h3>Education</h3><p>{profile.branch} · Class of {profile.year}</p>
       {profile.bio && <><h3>About</h3><p>{profile.bio}</p></>}
       {skills.length > 0 && <><h3>Skills</h3>{skills.map(s => <p key={s.skill_id}>{s.display_name} · {statusOf(s)}</p>)}</>}
-    </article></Dialog>}</>;
+    </article></Dialog>;
 }

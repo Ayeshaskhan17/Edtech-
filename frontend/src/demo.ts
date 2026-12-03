@@ -1,30 +1,40 @@
 export type SkillStatus = 'Claimed' | 'Observed' | 'Evidence-linked' | 'Verified' | 'Expired';
 export interface Profile { name: string; email: string; branch: string; year: number; bio: string }
-export interface Skill { skill_id: string; display_name: string; verification_status: SkillStatus; expires_at: string | null }
-export interface Proof { id: string; skill: string; title: string; kind: string; url?: string; pending: boolean }
-export interface Portfolio { profile: Profile; skills: Skill[]; proofs: Proof[]; connected: boolean }
+
+export interface Skill { skill_id: string; display_name: string; verification_status: SkillStatus; expires_at: string | null; review?: string; confidence?: number }
+export interface Proof { id: string; skill: string; title: string; kind: string; detail?: string; date?: string; url?: string; pending: boolean }
+export interface Portfolio { profile: Profile; skills: Skill[]; proofs: Proof[]; connected: boolean; githubDate?: string; leetcodeDate?: string }
 
 const year = new Date().getFullYear();
-const expiry = (offset: number) => new Date(Date.UTC(year + offset, 5, 30)).toISOString();
+function timestamp(daysAgo: number, hour = 10, minute = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+}
+export function dateLabel(date?: string, time = false) {
+  if (!date) return '—';
+  return new Date(date).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', ...(time ? { hour: '2-digit', minute: '2-digit' } as const : {}) });
+}
 export const sample: Portfolio = {
   profile: { name: 'Mira Shah', email: 'mira@example.test', branch: 'Computer Science', year: year + 1,
     bio: 'Computer science student building accessible web apps and exploring how data can improve campus life.' },
   skills: [
-    { skill_id: 'react', display_name: 'React', verification_status: 'Verified', expires_at: expiry(1) },
-    { skill_id: 'sql', display_name: 'SQL', verification_status: 'Verified', expires_at: expiry(1) },
-    { skill_id: 'python', display_name: 'Python', verification_status: 'Evidence-linked', expires_at: null },
-    { skill_id: 'git', display_name: 'Git', verification_status: 'Observed', expires_at: null },
-    { skill_id: 'ux', display_name: 'Interaction design', verification_status: 'Claimed', expires_at: null },
-    { skill_id: 'cloud', display_name: 'Cloud fundamentals', verification_status: 'Expired', expires_at: expiry(-1) },
+    { skill_id: 'python', display_name: 'Python', verification_status: 'Verified', expires_at: timestamp(-180), review: timestamp(2), confidence: 96 },
+    { skill_id: 'sql', display_name: 'SQL', verification_status: 'Evidence-linked', expires_at: null, review: timestamp(1) },
+    { skill_id: 'docker', display_name: 'Docker', verification_status: 'Claimed', expires_at: null },
+    { skill_id: 'git', display_name: 'Git', verification_status: 'Expired', expires_at: timestamp(7), review: timestamp(7) },
+    { skill_id: 'algorithms', display_name: 'Algorithms', verification_status: 'Observed', expires_at: null, review: timestamp(3) },
   ],
   proofs: [
-    { id: 'p1', skill: 'react', title: 'Campus events application', kind: 'Project link', pending: false },
-    { id: 'p2', skill: 'sql', title: 'Relational database assessment', kind: 'Lab work', pending: false },
-    { id: 'p3', skill: 'python', title: 'Campus energy analysis', kind: 'Lab work', pending: true },
-    { id: 'p4', skill: 'git', title: 'Version control lab observation', kind: 'Lab work', pending: false },
-    { id: 'p5', skill: 'cloud', title: 'Cloud foundations certificate', kind: 'Certificate', pending: false },
+    { id: 'commit', skill: 'python', title: 'Repository commit', kind: 'Repository', detail: 'campus-energy · 7a3c91b', date: timestamp(3,9,12), pending: false },
+    { id: 'tests', skill: 'python', title: '24/24 tests passed', kind: 'Tests', detail: 'All repository test cases passed.', date: timestamp(3,9,15), pending: false },
+    { id: 'mentor', skill: 'python', title: 'Mentor sign-off', kind: 'Review', detail: 'Implementation reviewed and approved.', date: timestamp(2,14,30), pending: false },
+    { id: 'lab', skill: 'sql', title: 'Database lab project', kind: 'Lab result', date: timestamp(1), pending: true },
+    { id: 'git-lab', skill: 'git', title: 'Version control lab', kind: 'Lab result', date: timestamp(190), pending: false },
+    { id: 'leetcode', skill: 'algorithms', title: 'LeetCode activity', kind: 'Activity', detail: '12 algorithm problems solved.', date: timestamp(3), pending: false },
   ],
-  connected: false,
+  connected: true, githubDate: timestamp(14), leetcodeDate: timestamp(10),
 };
 export const repositories = [
   { name: 'campus-events', language: 'TypeScript', detail: 'Accessible event directory and registration components' },

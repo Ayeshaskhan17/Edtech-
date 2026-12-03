@@ -15,7 +15,9 @@ export default function AuthForm({ register }) {
   const [busy, setBusy] = useState(false);
   function enter(store, id) {
     writeStore({ ...store, active: id });
-    location.replace('/dashboard');
+    const next = new URLSearchParams(location.search).get('next');
+    const allowed = ['/skills', '/profile', '/dashboard', '/integrations', '/privacy'];
+    location.replace(next && allowed.includes(next.split('?')[0]) ? next : id === 'sample' ? '/skills' : '/dashboard');
   }
   function demo() {
     const store = readStore();
@@ -48,8 +50,7 @@ export default function AuthForm({ register }) {
     } finally { setBusy(false); }
   }
   return <div className="auth-layout">
-    <aside className="cover"><span className="eyebrow">Student portfolio</span><h2>Placement<br/>workspace</h2>
-      <div className="cover-art" aria-hidden="true"><div/><div/><div/></div></aside>
+
     <section className="card auth"><h1>{register ? 'Create an account' : 'Student sign in'}</h1>
       <p className="muted">Local demo · Use a sample email and password in this tab.</p>
       <form onSubmit={submit}>
