@@ -12,4 +12,5 @@ __pycache__/
 *.sqlite
 *.sqlite3
 coverage/
+backend/prisma/
 .DS_Store

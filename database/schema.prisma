@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-py"
+  interface = "asyncio"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  COLLEGE_ADMIN
+  STUDENT
+  RECRUITER
+}
+
+enum MembershipStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REVOKED
+}
+
+enum ImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  PARTIALLY_COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ProvisioningStatus {
+  NOT_CREATED
+  PENDING
+  INVITATION_SENT
+  ACTIVATED
+  FAILED
+}
+
+model College {
+  id          String             @id @default(cuid())
+  name        String
+  departments Department[]
+  memberships CollegeMembership[]
+  students    Student[]
+  imports     BulkImportJob[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model Department {
+  id        String    @id @default(cuid())
+  collegeId String
+  name      String
+  college   College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  students  Student[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([collegeId, name])
+  @@index([collegeId])
+}
+
+// userId is issued by the host authentication provider; credentials are not stored here.
+model CollegeMembership {
+  id        String           @id @default(cuid())
+  collegeId String
+  userId    String
+  role      MembershipRole
+  status    MembershipStatus @default(PENDING)
+  college   College          @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([collegeId, userId, role])
+  @@index([userId, status, role])
+}
+
+model Student {
+  id                 String             @id @default(cuid())
+  collegeId          String
+  departmentId       String
+  fullName           String
+  email              String
+  prn                String
+  academicYear       String
+  division           String?
+  provisioningStatus ProvisioningStatus @default(NOT_CREATED)
+  college            College            @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  department         Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([collegeId, prn])
+  @@unique([collegeId, email])
+  @@index([collegeId, departmentId])
+}
+
+model BulkImportJob {
+  id                String       @id
+  collegeId         String
+  uploadedBy        String
+  fileName          String
+  totalRecords      Int
+  successfulRecords Int          @default(0)
+  duplicateRecords  Int          @default(0)
+  invalidRecords    Int          @default(0)
+  status            ImportStatus @default(PENDING)
+  // Short-lived preview rows; purge after the retention policy expires.
+  previewData       String       @db.Text
+  college           College      @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([collegeId, createdAt])
+  @@index([uploadedBy, collegeId])
+}
