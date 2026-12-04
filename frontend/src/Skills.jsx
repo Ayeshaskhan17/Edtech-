@@ -3,6 +3,7 @@ import { Plus, FileText, GitCommitHorizontal, FlaskConical, UserRoundCheck, Link
 import { Badge, Dialog, Resume } from './StudentPages';
 import { Accounts } from './Integrations';
 import { dateLabel, statusOf } from './demo';
+import { names } from './placement';
 
 const statuses = ['Verified','Evidence-linked','Claimed','Expired','Observed'];
 function summary(skill, proofs) {
@@ -18,7 +19,8 @@ function EvidencePanel({ skill, proofs }) {
         {p.detail && <p>{p.detail}</p>}<small>{[p.date && dateLabel(p.date,true), p.pending && 'Pending review'].filter(Boolean).join(' · ')}</small></div></li>;
     })}</ol> : <p className="muted">{skill ? 'No proof yet. Add evidence for this skill.' : 'Select a skill to see its evidence.'}</p>}
     {skill?.confidence != null && <div className="confidence"><div className="row"><strong>Verification confidence</strong><b>{skill.confidence}%</b></div>
-      <progress aria-label="Verification confidence" value={skill.confidence} max="100"/></div>}</div></section>;
+      <progress aria-label="Verification confidence" value={skill.confidence} max="100"/><small>Sample confidence reflects passing repository tests and a mentor sign-off.</small></div>}
+      {skill?.expires_at && <small>Re-verification date · {dateLabel(skill.expires_at)}</small>}</div></section>;
 }
 
 export default function Skills({ data, update }) {
@@ -38,7 +40,7 @@ export default function Skills({ data, update }) {
     if (!title) return setError('Enter a name.');
     if (form === 'claim') {
       if (data.skills.some(s => s.display_name.toLowerCase() === title.toLowerCase())) return setError('This skill is already in your portfolio.');
-      const id = crypto.randomUUID();
+      const id = Object.keys(names).find(k=>names[k].toLowerCase()===title.toLowerCase()) || crypto.randomUUID();
       update({ ...data, skills:[...data.skills,{skill_id:id,display_name:title,verification_status:'Claimed',expires_at:null}] });
       setSelected(id); setNotice('Skill claimed.');
     } else {
@@ -73,7 +75,7 @@ export default function Skills({ data, update }) {
     {form && form !== 'resume' && <Dialog title={{claim:'Claim a skill',refresh:'Refresh skill evidence',certificate:'Add a certificate',evidence:'Add evidence'}[form]} close={() => setForm('')}>
       <form onSubmit={submit}>{form === 'claim' ? <label>Skill name<input name="title" required maxLength={80}/></label> : <>
         <div className="field"><label htmlFor="proof-skill">Skill</label><select id="proof-skill" name="skill" defaultValue={skill?.skill_id}>{data.skills.map(s => <option key={s.skill_id} value={s.skill_id}>{s.display_name}</option>)}</select></div>
-        <div className="field"><label htmlFor="proof-kind">Evidence type</label><select id="proof-kind" name="kind" defaultValue={form === 'certificate' ? 'Certificate' : 'Project'}><option>Project</option><option>Lab result</option><option>Certificate</option></select></div>
+        <div className="field"><label htmlFor="proof-kind">Evidence type</label><select id="proof-kind" name="kind" defaultValue={form === 'certificate' ? 'Certificate' : 'Project'}>{['Project','Lab result','Certificate','Competition','Assessment','Mentor sign-off'].map(k=><option key={k}>{k}</option>)}</select></div>
         <label>Proof title<input name="title" required maxLength={120}/></label><label>Proof link<input type="url" name="url" required placeholder="https://example.com/project"/></label></>}
         {error && <p role="alert">{error}</p>}<button>{form === 'claim' ? 'Add skill' : 'Submit for review'}</button>
       </form></Dialog>}</>;

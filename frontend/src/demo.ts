@@ -1,3 +1,4 @@
+import type { Platform, Student } from './placement';
 export type SkillStatus = 'Claimed' | 'Observed' | 'Evidence-linked' | 'Verified' | 'Expired';
 export interface Profile { name: string; email: string; branch: string; year: number; bio: string }
 
@@ -45,8 +46,8 @@ export function statusOf(skill: Skill): SkillStatus {
 }
 export const emptyPortfolio = (profile: Profile): Portfolio => ({ profile, skills: [], proofs: [], connected: false });
 
-interface Account { id: string; portfolio: Portfolio; verifier?: string }
-interface Store { active: string | null; accounts: Account[] }
+interface Account extends Student { verifier?: string }
+interface Store { active: string | null; accounts: Account[]; platform?: Platform }
 const key = 'edulink.student.demo.v1';
 export function readStore(): Store {
   const raw = sessionStorage.getItem(key);

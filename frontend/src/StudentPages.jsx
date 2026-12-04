@@ -66,5 +66,5 @@ export function Resume({ data: { profile, skills }, close }) {
       <h2>{profile.name}</h2><p>{profile.email}</p><h3>Education</h3><p>{profile.branch} · Class of {profile.year}</p>
       {profile.bio && <><h3>About</h3><p>{profile.bio}</p></>}
       {skills.length > 0 && <><h3>Skills</h3>{skills.map(s => <p key={s.skill_id}>{s.display_name} · {statusOf(s)}</p>)}</>}
-    </article></Dialog>;
+    </article><button onClick={()=>window.print()}>Print resume / save PDF</button></Dialog>;
 }

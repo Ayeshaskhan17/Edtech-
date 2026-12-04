@@ -173,3 +173,31 @@ dt { font-size:12px;color:var(--muted) }
   .college:focus-within { outline:3px solid var(--focus); outline-offset:2px }
   .full-logo { width:165px }
 }
+
+/* Placement workspaces share the student portal's sky-blue tokens. */
+.portal-switch { padding:0 9px 16px; font-size:12px; color:var(--muted) }
+.sidebar { overflow-y:auto }
+.sidebar nav { margin-bottom:12px }
+.filters { display:flex; flex-wrap:wrap; gap:12px }
+.filters label { flex:1; min-width:min(140px,100%) }
+.score { display:grid; gap:3px; padding:13px; border:1px solid var(--line); border-radius:7px; background:var(--canvas) }
+.score strong,.big-number { color:var(--primary); font-size:25px }
+.task-row { display:grid; gap:8px; border-top:1px solid var(--line); padding-top:10px }
+.proposal { display:grid; gap:3px; text-align:left; justify-content:start; color:var(--navy); border:1px solid var(--line); background:var(--surface) }
+.proposal.chosen { background:var(--sky-pale); border-color:var(--primary) }
+.report-table { overflow:auto }
+.report-table td { white-space:normal; overflow-wrap:anywhere }
+.report-table tr { cursor:default }
+.heat { display:inline-block; border-radius:4px; padding:4px 9px; background:#f1f5f9 }
+.heat.covered { background:var(--sky-active) }
+details summary { cursor:pointer; color:var(--primary); font-weight:600 }
+details form { margin-top:12px }
+@media(max-width:760px){ .report-table tbody tr { display:grid;grid-template-columns:minmax(0,1fr);gap:4px }
+.report-table td,.report-table td:last-child,.report-table td:nth-child(2){display:flex;justify-content:space-between;justify-self:stretch;text-align:right;gap:8px}
+.report-table td::before{content:attr(data-label);font-weight:600;color:var(--muted);text-align:left} }
+@media print {
+  body:has(.resume) .sidebar,body:has(.resume) header,body:has(.resume) main > :not(dialog) {display:none}
+  body:has(.resume) .workspace {margin:0}
+  dialog:has(.resume) {position:static;display:block;width:100%;max-height:none;border:0;overflow:visible}
+  dialog:has(.resume) .row,dialog:has(.resume) button,dialog::backdrop {display:none}
+}

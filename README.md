@@ -1,8 +1,8 @@
 # EDULINK
 
-EDULINK uses React, Vite, Tailwind CSS, and FastAPI. The current Member 1 frontend on `feature/student-profile` is a standalone browser demo.
+EDULINK uses React, Vite, Tailwind CSS, and FastAPI. Phase 1 on `feature/student-profile` is a standalone placement platform demo for students, T&P officers and recruiters. Shared synthetic records live in the browser tab. The hosted backend and external integrations are deferred to Phase 2.
 
-## Run the student frontend
+## Run the frontend
 
 From the repository root in PowerShell:
 
@@ -14,7 +14,11 @@ npm.cmd run dev
 
 Open `http://localhost:5173/login` and choose **Demo sign-in** for a populated portfolio, or use `/register` to create an empty local account. Use synthetic details. The dashboard, profile and resume preview, skills and evidence, and GitHub demo are available at `/dashboard`, `/profile`, `/skills`, and `/integrations`. Data persists across reloads and sign-outs in the same browser tab. Closing the tab ends the demo session. Sample GitHub repositories are bundled with the frontend. No credentials, environment file, or backend service are needed.
 
-Run `npm.cmd run build` for a production build. Rollup uses its WebAssembly distribution for Windows Application Control compatibility. Use `npm` in place of `npm.cmd` on macOS/Linux.
+Use **Demo workspace** in the sidebar to move between roles in the same tab. Start at `/readiness` with Backend Developer, complete `/mock`, and submit the SQL project. At `/officer/reviews`, approve that project and inspect the updated eligibility at `/drives`. A recruiter at `/recruiter` requests officer approval before searching for verified SQL and proposing a shortlist. The college selector switches the institutional workspace; the student belongs to their home college.
+
+Officer operations are at `/officer`, setup and invitations at `/officer/setup`, sample analyses at `/officer/intelligence`, and college/department/university reports at `/officer/reports`. The [20-feature review checklist](docs/feature-checklist.md) maps the brief to demo interactions, backend dependencies and acceptance checks.
+
+Run `npm.cmd run typecheck` for the TypeScript data modules and `npm.cmd run build` for the full production bundle. The PDF and Excel exporters load on demand. Rollup uses its WebAssembly distribution for Windows Application Control compatibility. Use `npm` in place of `npm.cmd` on macOS/Linux.
 
 ## Earlier Supabase profile milestone
 
@@ -37,7 +41,7 @@ Open `http://localhost:5173/register`. Sign in at `/login`, view `/dashboard`, a
 
 ## Checks
 
-From `frontend`, run `npm.cmd run build`. The starter has no lint or type-check script. On macOS/Linux use `npm` in place of `npm.cmd`.
+From `frontend`, run `npm.cmd run typecheck` and `npm.cmd run build`. No lint script is configured.
 
 From the repository root, set up and check the existing FastAPI service in a separate terminal:
 

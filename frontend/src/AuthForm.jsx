@@ -17,12 +17,15 @@ export default function AuthForm({ register }) {
   function enter(store, id) {
     writeStore({ ...store, active: id });
     const next = new URLSearchParams(location.search).get('next');
-    const allowed = ['/skills', '/profile', '/dashboard', '/integrations', '/privacy'];
+    const allowed = ['/skills','/profile','/dashboard','/integrations','/privacy','/readiness','/mock','/drives','/officer','/officer/reviews','/officer/setup','/officer/intelligence','/officer/reports','/recruiter'];
     location.replace(next && allowed.includes(next.split('?')[0]) ? next : id === 'sample' ? '/skills' : '/dashboard');
   }
   function demo() {
     const store = readStore();
-    if (!store.accounts.some(a => a.id === 'sample')) store.accounts.push({ id: 'sample', portfolio: sample });
+    if (!store.accounts.some(a => a.id === 'sample')) store.accounts.push({
+      id: 'sample', portfolio: sample,
+      results: [{ role:'Backend Developer', date:new Date(Date.now()-7*86400000).toISOString(), scores:[21,12,6], weak:['SQL joins','Interview explanations'] }],
+    });
     enter(store, 'sample');
   }
   async function submit(event) {
