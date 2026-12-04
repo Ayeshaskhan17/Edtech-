@@ -14,8 +14,8 @@ import {Calendar, RuleDecisions, MockConfig, MentorAssignments} from './Admin'
 import {logEvent} from './adminModel'
 
 export function Reviews() {
-  const { t, students, mutate } = useWorkspace()
-  const [key, select] = useState(new URLSearchParams(location.search).get('item')||''),
+  const { t, students, mutate, college } = useWorkspace()
+  const [key, select] = useState(() => {const query=new URLSearchParams(location.search);return !query.has('campus') || query.get('campus')===college ? query.get('item')||'' : ''}),
     [msg, message] = useState('')
   const pending = [...pendingProofs(students, t), ...t.queue.filter((q) => !q.decision)]
   const q = pending.find((q) => q.id === key) || pending[0]

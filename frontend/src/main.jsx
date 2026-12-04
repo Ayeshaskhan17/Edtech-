@@ -80,8 +80,8 @@ function App() {
     <aside id="student-sidebar" className={'sidebar' + (menu ? ' opened' : '')}>
       <BrandLink href={account ? '/skills' : '/login'}/>
       {account && <label className="portal-switch">Demo workspace<select aria-label="Demo workspace" value={mode} onChange={e=>location.assign({'Student':'/readiness','T&P Officer':'/officer','Recruiter':'/recruiter'}[e.target.value])}>{['Student','T&P Officer','Recruiter'].map(m=><option key={m}>{m}</option>)}</select></label>}
-      {admin && <div className="admin-scope"><label>Demo access scope<select value={workspace.scope} onChange={e=>workspace.setScope(e.target.value)}>{['Officer','College','Department','University'].map(v=><option key={v}>{v}</option>)}</select></label>
-      {workspace.scope==='Department' && <label>Department<select value={workspace.department} onChange={e=>workspace.setDepartment(e.target.value)}>{[...new Set(['Computer Science','Electronics',...store.accounts.map(a=>a.portfolio.profile.branch)])].map(v=><option key={v}>{v}</option>)}</select></label>}</div>}
+      {admin && <div className="admin-scope"><label>Demo access scope<select aria-label="Demo access scope" value={workspace.scope} onChange={e=>workspace.setScope(e.target.value)}>{['Officer','College','Department','University'].map(v=><option key={v}>{v}</option>)}</select></label>
+      {workspace.scope==='Department' && <label>Department<select aria-label="Department" value={workspace.department} onChange={e=>workspace.setDepartment(e.target.value)}>{[...new Set(['Computer Science','Electronics',...store.accounts.map(a=>a.portfolio.profile.branch)])].map(v=><option key={v}>{v}</option>)}</select></label>}</div>}
       <nav aria-label="Workspace navigation">{account ? routes.map(([path,label,,Icon]) =>
         <a key={path} href={path} aria-current={path === route ? 'page' : undefined}><Icon/>{label}</a>) :
         <><a href="/login" aria-current={!register ? 'page' : undefined}><UserRound/>Student sign in</a>

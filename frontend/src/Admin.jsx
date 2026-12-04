@@ -5,19 +5,18 @@ import {conditions,eligible,names,pendingProofs,roles,future,verified} from './p
 import {logEvent,postings} from './adminModel'
 import {Heatmap,metrics} from './Reports'
 
-function queueLink(id){return '/officer/reviews?item='+encodeURIComponent(id)}
 export function Calendar(){
- const {t,college}=useWorkspace()
- const rows=[...t.calendar.map(e=>[e.title,e.slot,'Confirmed',<details><summary>View drive</summary><small>{e.driveId} · Event {e.id}</small></details>]),...t.queue.filter(q=>q.kind==='Schedule'&&!q.decision).map(q=>[q.title,q.slot,t.calendar.some(e=>e.slot===q.slot)?'Slot clash':'Proposed',<a href={queueLink(q.id)}>Review slot →</a>])]
+ const {t,college,reviewHref}=useWorkspace()
+ const rows=[...t.calendar.map(e=>[e.title,e.slot,'Confirmed',<details><summary>View drive</summary><small>{e.driveId} · Event {e.id}</small></details>]),...t.queue.filter(q=>q.kind==='Schedule'&&!q.decision).map(q=>[q.title,q.slot,t.calendar.some(e=>e.slot===q.slot)?'Slot clash':'Proposed',<a href={reviewHref(q.id)}>Review slot →</a>])]
  return <section className="card"><div className="row"><h2>Drive calendar</h2><small>{college}</small></div><DataTable columns={['Activity','Local date & time','Status','Next action']} rows={rows.sort((a,b)=>String(a[1]).localeCompare(String(b[1])))}/></section>
 }
 export function Overview(){
- const {students,t,college}=useWorkspace()
+ const {students,t,college,reviewHref}=useWorkspace()
  const queue=[...t.queue.filter(q=>!q.decision),...pendingProofs(students,t)]
  const values=new Map(metrics(students))
  return <><Heading title="Placement Operations">{college} · Placement cycle overview</Heading>
  <div className="admin-kpis">{[['Placement rate',TrendingUp],['Verified coverage',BadgeCheck],['Skill-gap closure rate',Activity],['Time to shortlist',Clock3]].map(([label,Icon])=><a href="/officer/cohorts" className="card stat" key={label}><small><Icon size={17}/>{label==='Verified coverage'?'Verified skill coverage':label}</small><strong>{values.get(label)}</strong></a>)}</div>
- <div className="admin-middle"><Heatmap students={students}/><section className="card"><div className="row"><h2>Officer review queue</h2><small>{queue.length} pending</small></div>{queue.slice(0,4).map(q=><a className="queue-row" key={q.id} href={queueLink(q.id)}><span>{q.title}</span><small>{q.kind}</small></a>)}{!queue.length&&<p>No proposals awaiting review.</p>}<a href="/officer/reviews">Open governance →</a></section></div>
+ <div className="admin-middle"><Heatmap students={students}/><section className="card"><div className="row"><h2>Officer review queue</h2><small>{queue.length} pending</small></div>{queue.slice(0,4).map(q=><a className="queue-row" key={q.id} href={reviewHref(q.id)}><span>{q.title}</span><small>{q.kind}</small></a>)}{!queue.length&&<p>No proposals awaiting review.</p>}<a href="/officer/reviews">Open governance →</a></section></div>
  <Calendar/></>
 }
 export function Demand(){
@@ -37,9 +36,9 @@ export function MentorAssignments(){
  return <section className="card"><h2>Approved support plans</h2>{!students.some(s=>s.support)&&<p>No officer-approved support flags.</p>}{students.filter(s=>s.support).map(s=><form key={s.id} onSubmit={e=>{e.preventDefault();const mentor=new FormData(e.currentTarget).get('mentor').trim();if(mentor)mutate((t,all)=>{all.find(x=>x.id===s.id).mentor=mentor;logEvent(t,'T&P Officer','Assigned mentor to '+s.portfolio.profile.name)})}}><strong>{s.portfolio.profile.name} · At risk (officer approved)</strong><label>Mentor<input name="mentor" defaultValue={s.mentor} required/></label><button>Assign mentor</button>{s.mentor&&<small>Assigned: {s.mentor}</small>}</form>)}</section>
 }
 export function RuleDecisions(){
- const {students,t,mutate}=useWorkspace()
+ const {students,t,mutate,reviewHref}=useWorkspace()
  return <section className="card"><h2>Eligibility decisions</h2><DataTable columns={['Student','Original rule result','Inputs and requirements','Final status','Review']} rows={students.map(s=>{const checks=conditions(s,t.rule);const q=t.queue.findLast(q=>q.kind==='Eligibility appeal'&&q.student===s.id&&q.version===t.rule.version)
- return [s.portfolio.profile.name,'v'+t.rule.version+' · '+(checks.every(c=>c.pass)?'Pass':'Fail'),checks.map(c=>c.label+': '+c.input+' / '+c.required+' ('+(c.pass?'Pass':'Fail')+')').join(' · '),eligible(s,t)?'Eligible':'Not eligible',q?<a href={queueLink(q.id)}>{q.decision||'Review appeal'}</a>:<button className="secondary" onClick={()=>mutate(t=>t.queue.push({id:crypto.randomUUID(),kind:'Eligibility appeal',student:s.id,version:t.rule.version,title:'Eligibility review · '+s.portfolio.profile.name,detail:'Rule v'+t.rule.version+' · '+checks.map(c=>c.label+' '+c.input+' / '+c.required+' '+(c.pass?'Pass':'Fail')).join(', ')}))}>Request review</button>]})}/>
+ return [s.portfolio.profile.name,'v'+t.rule.version+' · '+(checks.every(c=>c.pass)?'Pass':'Fail'),checks.map(c=>c.label+': '+c.input+' / '+c.required+' ('+(c.pass?'Pass':'Fail')+')').join(' · '),eligible(s,t)?'Eligible':'Not eligible',q?<a href={reviewHref(q.id)}>{q.decision||'Review appeal'}</a>:<button className="secondary" onClick={()=>mutate(t=>t.queue.push({id:crypto.randomUUID(),kind:'Eligibility appeal',student:s.id,version:t.rule.version,title:'Eligibility review · '+s.portfolio.profile.name,detail:'Rule v'+t.rule.version+' · '+checks.map(c=>c.label+' '+c.input+' / '+c.required+' '+(c.pass?'Pass':'Fail')).join(', ')}))}>Request review</button>]})}/>
  <h3>Published rule history</h3>{(t.versions||[]).map(v=><details key={v.rule.version}><summary>Version {v.rule.version} · {new Date(v.date).toLocaleString()}</summary><DataTable columns={['Student','Result at publication','Input snapshot']} rows={v.decisions.filter(d=>students.some(s=>s.id===d.student)).map(d=>[students.find(s=>s.id===d.student)?.portfolio.profile.name,d.inputs.every(c=>c.pass)?'Pass':'Fail',d.inputs.map(c=>c.label+' '+c.input+' / '+c.required).join(', ')])}/></details>)}</section>
 }
 export function MockConfig(){
@@ -51,8 +50,8 @@ export function MockConfig(){
  <section className="card"><h2>Individual mock report</h2><label>Student report<select aria-label="Student report" value={s?.id||''} onChange={e=>setId(e.target.value)}>{students.map(s=><option key={s.id} value={s.id}>{s.portfolio.profile.name}</option>)}</select></label><DataTable columns={['Attempt','Role','Aptitude /30','Coding /20','Interview /10','Weak topics']} rows={(s?.results||[]).map((r,i)=>[i+1,r.role,...r.scores,r.weak.join(', ')||'—'])}/></section></>
 }
 export function Access(){
- const {t,college,mutate,setCollege}=useWorkspace(),q=t.queue.findLast(q=>q.kind==='Recruiter access'&&q.driveId===t.driveId)
+ const {t,college,mutate,setCollege,reviewHref}=useWorkspace(),q=t.queue.findLast(q=>q.kind==='Recruiter access'&&q.driveId===t.driveId)
  return <><Heading title="Recruiter Access">Simulated access grant for the Cobalt Systems campus drive.</Heading><section className="card"><h2>Cobalt Systems · {college}</h2><p>Drive {t.driveId} · {t.grants?.[t.driveId]?'Approved':q?.decision||'Awaiting approval'}</p>
- {q&&!q.decision?<a href={queueLink(q.id)}>Review access request →</a>:!t.grants?.[t.driveId]&&<button onClick={()=>mutate(t=>t.queue.push({id:crypto.randomUUID(),companyId:'cobalt',driveId:t.driveId,kind:'Recruiter access',title:'Cobalt Systems · recruiter access',detail:'Simulated read-only candidate discovery for '+t.driveId}))}>Create demo access request</button>}
+ {q&&!q.decision?<a href={reviewHref(q.id)}>Review access request →</a>:!t.grants?.[t.driveId]&&<button onClick={()=>mutate(t=>t.queue.push({id:crypto.randomUUID(),companyId:'cobalt',driveId:t.driveId,kind:'Recruiter access',title:'Cobalt Systems · recruiter access',detail:'Simulated read-only candidate discovery for '+t.driveId}))}>Create demo access request</button>}
  <a href="/recruiter" onClick={()=>setCollege(college)}>Open recruiter candidate search →</a></section></>
 }
