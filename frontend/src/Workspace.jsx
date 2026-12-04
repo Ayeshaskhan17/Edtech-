@@ -34,6 +34,10 @@ export function workspaceValue(store, save, mode, campus) {
     student,
     students,
     all: students, scope, department,
+    reviewHref(id) {
+      const query=new URLSearchParams({item:id,campus:college})
+      return '/officer/reviews?'+query
+    },
     setScope(value){save({...store,platform:{...store.platform,scope:value}})},
     setDepartment(value){save({...store,platform:{...store.platform,department:value}})},
     platform: store.platform,

@@ -46,8 +46,13 @@ export function statusOf(skill: Skill): SkillStatus {
 }
 export const emptyPortfolio = (profile: Profile): Portfolio => ({ profile, skills: [], proofs: [], connected: false });
 
-interface Account extends Student { verifier?: string }
-interface Store { active: string | null; accounts: Account[]; platform?: Platform }
+export type AuthRole = 'student' | 'officer' | 'recruiter';
+export interface StaffAccount {
+  id: string; email: string; name: string; role: Exclude<AuthRole, 'student'>;
+  status: 'approved' | 'pending'; designation: string; organization: string; verifier: string;
+}
+export interface Account extends Student { verifier?: string }
+export interface Store { active: string | null; accounts: Account[]; staff?: StaffAccount[]; platform?: Platform }
 const key = 'edulink.student.demo.v1';
 export function readStore(): Store {
   const raw = sessionStorage.getItem(key);

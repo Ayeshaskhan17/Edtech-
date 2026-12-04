@@ -1,6 +1,6 @@
 # EDULINK frontend review checklist
 
-Phase 1 runs in one browser tab with synthetic records. Sign in using **Demo sign-in**, then use **Demo workspace** in the sidebar to switch between Student, T&P Officer and Recruiter. On phones open the menu first. Northbridge Institute and Lakeview College have independent demo queues, rules, access grants and calendars. Switching roles previews an interface; it does not establish an authenticated role.
+Phase 1 runs in one browser tab with synthetic records. Choose a portal from the public entry page and use its demo account on the matching sign-in page. Sign out before choosing another role. On phones open the menu to reach Sign out. Northbridge Institute and Lakeview College have independent demo queues, rules, access grants and calendars. Role switching requires a separate demo sign-in. The demo accounts and access requests are stored in the browser tab.
 
 The supplied Quasar problem statement describes EdTech on PDF pages 11–16 of the available 20-page edition. Pages 13–16 cover rollout and the numbered student/admin features. Pages 17–18 begin a different domain. The following route links assume the default Vite development port.
 
