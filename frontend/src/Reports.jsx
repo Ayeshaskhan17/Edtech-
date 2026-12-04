@@ -83,7 +83,7 @@ function fairness(rows, attribute) {
   })
 }
 async function exportReport(kind, title, sections) {
-  const filename = 'EDULINK-demo-report'
+  const filename = title.includes('cohort report')?'EDULINK-cohort-demo':'EDULINK-accreditation-demo'
   if (kind === 'Excel') {
     const { default: ExcelJS } = await import('exceljs')
     const book = new ExcelJS.Workbook()
@@ -133,13 +133,13 @@ async function exportReport(kind, title, sections) {
   }
 }
 export function Reports() {
-  const { all, students, college, t, mutate } = useWorkspace()
-  const [scope, setScope] = useState('College'),
-    [branch, setBranch] = useState('All'),
+  const { students, college, t, mutate, scope,department } = useWorkspace()
+  const cohort=location.pathname==='/officer/cohorts'
+  const [branch, setBranch] = useState(scope==='Department'?department:'All'),
     [batch, setBatch] = useState('All'),
     [attribute, setAttr] = useState('gender'),
     [message, setMessage] = useState('')
-  const base = scope === 'University' ? all : students,
+  const base = students,
     options = [...new Set(base.map((s) => s.portfolio.profile.branch))]
   const rows = base.filter(
     (s) =>
@@ -148,9 +148,9 @@ export function Reports() {
   )
   const period = batch === 'All' ? 'All graduating batches' : 'Graduating batch ' + batch
   const title = [
-    'EDULINK demo accreditation report',
+    cohort?'EDULINK demo cohort report':'EDULINK demo accreditation report',
     period,
-    scope === 'University' ? 'Both colleges' : college,
+    college,
     branch,
   ].join(' · ')
   const outcomes = rows.map((s) => [
@@ -225,20 +225,11 @@ export function Reports() {
   }
   return (
     <>
-      <Heading title="Cohort & accreditation reports">
+      <Heading title={cohort?"Cohort Skill Dashboard":"Accreditation Reports"}>
         NAAC / NIRF-oriented demo outcomes by college, department and graduating batch.
       </Heading>
       <section className="card">
         <div className="filters">
-          <Field
-            label="Reporting scope"
-            options={['College', 'University', 'Department']}
-            value={scope}
-            onChange={(v) => {
-              setScope(v)
-              setBranch(v === 'Department' ? students[0]?.portfolio.profile.branch || 'All' : 'All')
-            }}
-          />
           <Field
             label="Branch"
             value={branch}
@@ -255,7 +246,7 @@ export function Reports() {
         <p>
           {title} · {rows.length} students
         </p>
-        <div className="actions">
+        <div className="actions" id="exports">
           <button onClick={() => download('PDF')}>Export PDF</button>
           <button className="secondary" onClick={() => download('Excel')}>
             Export Excel
@@ -271,7 +262,7 @@ export function Reports() {
         </section>
       ))}
       <section className="card">
-        <h2>Fairness check</h2>
+        <h2 id="fairness">Fairness check</h2>
         <p>
           Each group's rate is divided by the highest observed group rate. Ratios below 0.80 trigger
           review. Groups with missing attributes are excluded; small samples warrant investigation.

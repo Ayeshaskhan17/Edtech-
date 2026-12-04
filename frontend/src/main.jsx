@@ -9,10 +9,12 @@ import { writeStore } from './demo';
 import {Workspace,loadWorkspace,workspaceValue} from './Workspace';
 import {Readiness,Drives} from './Readiness';
 import {Mock} from './Mock';
-import {Operations,Reviews,Setup,Intelligence} from './Officer';
+import {Reviews,Setup,Intelligence} from './Officer';
 import {Reports} from './Reports';
 import {Recruiter} from './Recruiter';
 import {colleges} from './placement';
+import {Overview,Demand,Access} from './Admin';
+import {CalendarDays, ChartColumn, Mail, ScanLine, Gavel, BriefcaseBusiness, ClipboardList} from 'lucide-react';
 import './index.css';
 
 import { GraduationCap, LayoutDashboard, UserRound, Layers3, Plug, ShieldCheck, LogOut, Building2, Menu, Bell, ChevronDown, X } from 'lucide-react';
@@ -20,8 +22,11 @@ const pages = [
   ['/dashboard', 'Dashboard', Dashboard, LayoutDashboard], ['/skills', 'My Skill Profile', Skills, Layers3],
   ['/profile', 'Student profile', Profile, UserRound], ['/integrations', 'Integrations', Integrations, Plug],
   ['/readiness','Placement Readiness',Readiness,Layers3], ['/mock','Mock drive',Mock,GraduationCap], ['/drives','My drives',Drives,Building2],
-  ['/officer','Placement Operations',Operations,LayoutDashboard], ['/officer/reviews','Review queue',Reviews,ShieldCheck], ['/officer/setup','Drive setup',Setup,Building2],
-  ['/officer/intelligence','Placement intelligence',Intelligence,Layers3], ['/officer/reports','Cohort reports',Reports,GraduationCap],
+  ['/officer','Overview',Overview,LayoutDashboard], ['/officer/cohorts','Cohorts',Reports,ChartColumn],
+  ['/officer/demand','Industry Demand',Demand,ScanLine], ['/officer/forecast','Placement Forecast',Intelligence,Layers3],
+  ['/officer/mock','Mock Drive Setup',Setup,ClipboardList], ['/officer/mailing','Companies & Mailing',Setup,Mail],
+  ['/officer/drives','Drives',Setup,CalendarDays], ['/officer/rules','Eligibility Rules',Setup,Gavel],
+  ['/officer/access','Recruiter Access',Access,BriefcaseBusiness], ['/officer/reviews','Governance',Reviews,ShieldCheck], ['/officer/reports','Reports',Reports,GraduationCap],
   ['/recruiter','Discover Candidates',Recruiter,UserRound],
   ['/privacy', 'Privacy & consent', Integrations, ShieldCheck],
 ];
@@ -35,7 +40,8 @@ function App() {
   }, []);
   const [store, setStore] = useState(loadWorkspace);
   const account = store.accounts.find(a => a.id === store.active);
-  const page = pages.find(([path]) => path === location.pathname) || pages[0];
+  const aliases={'/officer/setup':'/officer/mock','/officer/intelligence':'/officer/demand','/admin':'/officer'};
+  const page = pages.find(([path]) => path === (aliases[location.pathname]||location.pathname)) || pages[0];
   const register = !account && location.pathname === '/register';
   const route = account ? page[0] : register ? '/register' : '/login';
   React.useEffect(() => {
@@ -48,7 +54,11 @@ function App() {
   }, [account, page, route, register]);
   const mode=page[0].startsWith('/officer')?'T&P Officer':page[0]==='/recruiter'?'Recruiter':'Student';
   const routes=pages.filter(([path])=>mode==='T&P Officer'?path.startsWith('/officer'):mode==='Recruiter'?path==='/recruiter':!path.startsWith('/officer')&&path!=='/recruiter');
-  const workspace=workspaceValue(store,next=>{writeStore(next);setStore(next)},mode);
+  const save=next=>{writeStore(next);setStore(next)};
+  const workspace=workspaceValue(store,save,mode);
+  const admin=account && mode==='T&P Officer';
+  const campuses=admin && workspace.scope==='University' && !['/officer/cohorts','/officer/reports'].includes(route)? colleges:[store.platform.college];
+  React.useEffect(()=>{if(location.hash){document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}},[route]);
   function update(portfolio) {
     const changes=[];
     for(const [provider,key] of [['GitHub','connected'],['LeetCode','leetcodeDate']]){
@@ -70,6 +80,8 @@ function App() {
     <aside id="student-sidebar" className={'sidebar' + (menu ? ' opened' : '')}>
       <BrandLink href={account ? '/skills' : '/login'}/>
       {account && <label className="portal-switch">Demo workspace<select aria-label="Demo workspace" value={mode} onChange={e=>location.assign({'Student':'/readiness','T&P Officer':'/officer','Recruiter':'/recruiter'}[e.target.value])}>{['Student','T&P Officer','Recruiter'].map(m=><option key={m}>{m}</option>)}</select></label>}
+      {admin && <div className="admin-scope"><label>Demo access scope<select value={workspace.scope} onChange={e=>workspace.setScope(e.target.value)}>{['Officer','College','Department','University'].map(v=><option key={v}>{v}</option>)}</select></label>
+      {workspace.scope==='Department' && <label>Department<select value={workspace.department} onChange={e=>workspace.setDepartment(e.target.value)}>{[...new Set(['Computer Science','Electronics',...store.accounts.map(a=>a.portfolio.profile.branch)])].map(v=><option key={v}>{v}</option>)}</select></label>}</div>}
       <nav aria-label="Workspace navigation">{account ? routes.map(([path,label,,Icon]) =>
         <a key={path} href={path} aria-current={path === route ? 'page' : undefined}><Icon/>{label}</a>) :
         <><a href="/login" aria-current={!register ? 'page' : undefined}><UserRound/>Student sign in</a>
@@ -79,11 +91,12 @@ function App() {
     <div className="workspace"><header className="topbar">
       <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="student-sidebar" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
       <BrandLink mobile href={account ? '/skills' : '/login'}/>
-      <label className="college" title={workspace.college}><Building2/><select aria-label="College" value={workspace.college} onChange={e=>workspace.setCollege(e.target.value)}>{(mode==='Student'?[workspace.college]:colleges).map(c=><option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label>
+      <label className="college" title={workspace.college}><Building2/><select aria-label="College" value={mode==='Student'?workspace.college:store.platform.college} onChange={e=>workspace.setCollege(e.target.value)} disabled={admin && workspace.scope==='University'}>{(mode==='Student'?[workspace.college]:colleges).map(c=><option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label>
+      {admin && <div className="admin-tools"><a href="/officer/reports#fairness">Fairness Review</a><a href="/officer/reviews#audit">Audit Log</a><a href="/officer/reports#exports">Export Report</a></div>}
       {account && mode !== 'Student' && <strong>{mode} · Demo</strong>}
       {account && mode === 'Student' && <div className="identity"><button className="bell" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}><Bell size={19}/></button>
         {notifications && <section className="popover"><h2>Notifications</h2>{pending.length ? pending.map(p => <p key={p.id}>{p.title} · Pending review</p>) : <p>No pending reviews.</p>}</section>}
         <a className="person" href="/profile"><span className="avatar">{profile.name.split(/\s+/).slice(0,2).map(n => n[0]).join('')}</span><span><strong>{profile.name}</strong><small>B.Tech · {profile.branch}</small></span></a></div>}
-    </header><main>{account ? <Page key={workspace.college} data={account.portfolio} update={update}/> : <AuthForm register={register}/>}</main></div></div></Workspace.Provider>;
+    </header><main>{account ? campuses.map(c=><Workspace.Provider key={c+workspace.scope+workspace.department} value={workspaceValue(store,save,mode,c)}>{campuses.length>1 && <h2 className="campus-heading">{c}</h2>}<Page data={account.portfolio} update={update}/></Workspace.Provider>) : <AuthForm register={register}/>}</main></div></div></Workspace.Provider>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

@@ -201,3 +201,20 @@ details form { margin-top:12px }
   dialog:has(.resume) {position:static;display:block;width:100%;max-height:none;border:0;overflow:visible}
   dialog:has(.resume) .row,dialog:has(.resume) button,dialog::backdrop {display:none}
 }
+
+.admin-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.admin-kpis small,.admin-tools {display:flex;align-items:center;gap:9px}
+.admin-kpis small svg {color:var(--primary)}
+.admin-middle {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.admin-sections {display:grid;gap:16px}
+.admin-sections form {max-width:700px}
+.admin-scope {padding:0 9px 12px}
+.admin-scope label {font-size:12px}
+.sidebar:has(.admin-scope) nav {gap:2px}
+.sidebar:has(.admin-scope) nav a {padding:7px 10px}
+.admin-tools {margin-left:auto;font-size:12px;flex-wrap:wrap}
+.admin-tools a {padding:5px 8px;border:1px solid var(--line);border-radius:5px}
+.queue-row {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:7px 0;color:var(--navy)}
+.campus-heading {color:var(--primary);border-bottom:2px solid var(--line)}
+@media(max-width:1000px){.admin-middle {grid-template-columns:1fr}.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.topbar:has(.admin-tools){height:auto;min-height:55px;flex-wrap:wrap;padding-block:8px}.admin-tools{order:5;width:100%;margin:0}.topbar:has(.admin-tools)>strong{font-size:11px}.admin-kpis{gap:8px}.admin-kpis .card{padding:12px}.queue-row small{white-space:nowrap}}

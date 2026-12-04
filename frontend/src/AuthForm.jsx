@@ -17,7 +17,7 @@ export default function AuthForm({ register }) {
   function enter(store, id) {
     writeStore({ ...store, active: id });
     const next = new URLSearchParams(location.search).get('next');
-    const allowed = ['/skills','/profile','/dashboard','/integrations','/privacy','/readiness','/mock','/drives','/officer','/officer/reviews','/officer/setup','/officer/intelligence','/officer/reports','/recruiter'];
+    const allowed = ['/skills','/profile','/dashboard','/integrations','/privacy','/readiness','/mock','/drives','/officer','/officer/reviews','/officer/cohorts','/officer/demand','/officer/forecast','/officer/mock','/officer/mailing','/officer/drives','/officer/rules','/officer/access','/officer/setup','/officer/intelligence','/officer/reports','/recruiter'];
     location.replace(next && allowed.includes(next.split('?')[0]) ? next : id === 'sample' ? '/skills' : '/dashboard');
   }
   function demo() {

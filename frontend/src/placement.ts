@@ -68,6 +68,7 @@ export interface Student {
   feedback?: string
   days?: number
   support?: boolean
+  mentor?: string
   mock?: Attempt
   baselineGaps?: string[]
 }
@@ -95,6 +96,8 @@ export interface Proposal {
   at?: string
   proposedAt?: string
   confirmedSlot?: string
+  driveId?: string
+  companyId?: string
 }
 export interface Rule {
   version: number
@@ -102,6 +105,7 @@ export interface Rule {
   backlogs: number
   skill: string
   policy: boolean
+  skills?: string[]
 }
 export interface BankItem {
   id: string
@@ -110,12 +114,13 @@ export interface BankItem {
   prompt: string
   answer: string
   approved: boolean
+  archived?: boolean
 }
 export interface Tenant {
   queue: Proposal[]
   rule: Rule
   access: boolean
-  calendar: { title: string; slot: string }[]
+  calendar: { title: string; slot: string; id?:string; driveId?:string; companyId?:string }[]
   bank: BankItem[]
   mail: { to: string; body: string; replied: boolean }[]
   template: string
@@ -123,11 +128,18 @@ export interface Tenant {
   analyzed?: string
   requisition?: string
   requirements: string[]
-  audit: { id: string; proposal: string; text: string; date: string }[]
+  audit: { id: string; proposal: string; text: string; date: string; actor?:string }[]
+  driveId?:string
+  grants?:Record<string,boolean>
+  mockDrive?:{title:string;role:Target;date:string}
+  interventions?:{skill:string;plan:string;date:string;branch:string}[]
+  versions?:{rule:Rule;date:string;decisions:{student:string;inputs:ReturnType<typeof conditions>}[]}[]
 }
 export interface Platform {
   college: string
   tenants: Record<string, Tenant>
+  scope?:'Officer'|'College'|'Department'|'University'
+  department?:string
 }
 export const today = () => new Date().toISOString()
 export function future(days: number) {
@@ -154,14 +166,14 @@ export function conditions(s: Student, r: Rule) {
       required: '≤ ' + r.backlogs,
       pass: (s.backlogs ?? 0) <= r.backlogs,
     },
-    {
-      label: names[r.skill],
-      input: s.portfolio.skills.find((k) => k.skill_id === r.skill)
-        ? statusOf(s.portfolio.skills.find((k) => k.skill_id === r.skill)!)
+    ...(r.skills || [r.skill]).map(skill=>({
+      label: names[skill],
+      input: s.portfolio.skills.find((k) => k.skill_id === skill)
+        ? statusOf(s.portfolio.skills.find((k) => k.skill_id === skill)!)
         : 'Missing',
       required: 'Verified',
-      pass: verified(s, r.skill),
-    },
+      pass: verified(s, skill),
+    })),
     {
       label: 'Placement policy',
       input: s.policy === false ? 'Pending' : 'Accepted',
@@ -236,7 +248,7 @@ export function fixtures(): Student[] {
         year: sample.profile.year + (i === 3 ? 1 : 0),
       }
       portfolio.proofs = portfolio.proofs.filter((p) => !p.pending)
-      if (i === 0) {
+      if (i === 0 || (c===0 && i===3)) {
         portfolio.skills.find((k) => k.skill_id === 'sql')!.verification_status = 'Verified'
         portfolio.proofs.push({
           id: 'sql-review',
@@ -322,10 +334,14 @@ export function changeDecision(
     id: crypto.randomUUID(),
     proposal: p.id,
     text: decision + ' · ' + reason,
-    date: at,
+    date: at, actor:'T&P Officer',
   })
-  if (p.kind === 'Recruiter access') t.access = accepted
-  if (accepted && p.kind === 'Schedule') t.calendar.push({ title: p.title, slot })
+  if (p.kind === 'Recruiter access') {
+    const drive=p.driveId||t.driveId
+    if(drive) t.grants={...t.grants,[drive]:accepted}
+    t.access=!!(t.driveId && t.grants?.[t.driveId])
+  }
+  if (accepted && p.kind === 'Schedule') t.calendar.push({ id:p.id,driveId:p.driveId,companyId:p.companyId,title: p.title, slot })
   const s = students.find((s) => s.id === p.student)
   if (!s) return
   if (p.kind === 'Verification') {

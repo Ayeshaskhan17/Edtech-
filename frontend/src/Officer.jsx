@@ -10,52 +10,12 @@ import {
   future,
   today,
 } from './placement'
-import { Heatmap, metrics } from './Reports'
+import {Calendar, RuleDecisions, MockConfig, MentorAssignments} from './Admin'
+import {logEvent} from './adminModel'
 
-export function Operations() {
-  const { students, t, college } = useWorkspace(),
-    pending = [...pendingProofs(students, t), ...t.queue.filter((q) => !q.decision)]
-  return (
-    <>
-      <Heading title="Placement Operations">{college} · Officer workspace</Heading>
-      <div className="stats">
-        {metrics(students)
-          .slice(0, 3)
-          .map(([name, n]) => (
-            <div className="card stat" key={name}>
-              <small>{name}</small>
-              <strong>{n}</strong>
-            </div>
-          ))}
-      </div>
-      <Heatmap students={students} />
-      <div className="columns">
-        <section className="card">
-          <h2>Review queue ({pending.length})</h2>
-          {pending.slice(0, 4).map((q) => (
-            <div className="item" key={q.id}>
-              <strong>{q.title}</strong>
-              <small>{q.kind}</small>
-            </div>
-          ))}
-          <a href="/officer/reviews">Open review queue →</a>
-        </section>
-        <section className="card">
-          <h2>Drive calendar</h2>
-          {t.calendar.map((e) => (
-            <p key={e.slot}>
-              {e.slot.replace('T', ' ')} · {e.title}
-            </p>
-          ))}
-          <a href="/officer/setup">Manage drives and invitations →</a>
-        </section>
-      </div>
-    </>
-  )
-}
 export function Reviews() {
   const { t, students, mutate } = useWorkspace()
-  const [key, select] = useState(''),
+  const [key, select] = useState(new URLSearchParams(location.search).get('item')||''),
     [msg, message] = useState('')
   const pending = [...pendingProofs(students, t), ...t.queue.filter((q) => !q.decision)]
   const q = pending.find((q) => q.id === key) || pending[0]
@@ -169,19 +129,19 @@ export function Reviews() {
               </details>,
               q.decision,
               q.reason,
-              <a href={'#audit-' + encodeURIComponent(q.id)}>View event</a>,
+              <a href={'#event-' + t.audit.findLast(a=>a.proposal===q.id)?.id}>View event</a>,
             ])}
         />
       </section>
       <section className="card">
-        <h2>Decision audit</h2>
+        <h2 id="audit">Audit log</h2>
         {t.audit.length ? (
           t.audit.map((a) => (
-            <div className="item" id={'audit-' + encodeURIComponent(a.proposal)} key={a.id}>
+            <div className="item" id={'event-' + a.id} key={a.id}>
               <div>
                 <strong>{a.text}</strong>
                 <small>
-                  {a.date} · Proposal {a.proposal} · Event {a.id}
+                  {a.actor || 'T&P Officer'} · {a.date} · Proposal {a.proposal} · Event {a.id}
                 </small>
               </div>
             </div>
@@ -195,12 +155,7 @@ export function Reviews() {
 }
 export function Intelligence() {
   const { t, students, mutate } = useWorkspace()
-  const [source, setSource] = useState('Cobalt Systems'),
-    [note, setNote] = useState('')
-  const jobs = {
-    'Cobalt Systems': 'Backend Developer · Python services, SQL query design and Git workflows.',
-    'Lumen Analytics': 'Data Analyst · SQL analytics, Python and algorithms.',
-  }
+  const [note,setNote]=useState('')
   const verifiedCount = students.reduce((n, s) => n + Number(verified(s, 'sql')), 0)
   const mock = students.map((s) => s.results?.at(-1)).filter(Boolean)
   const avg = mock.length
@@ -214,52 +169,8 @@ export function Intelligence() {
   )
   return (
     <>
-      <Heading title="Placement intelligence">
-        Simulated analysis of synthetic job descriptions and batch outcomes.
-      </Heading>
+      <Heading title="Placement Forecast">Simulated six-month batch outlook and officer-reviewed support plans.</Heading>
       <div className="columns">
-        <section className="card">
-          <h2>Industry skill-gap profiler</h2>
-          <Field
-            label="Job description source"
-            value={source}
-            options={Object.keys(jobs)}
-            onChange={setSource}
-          />
-          <p>{jobs[source]}</p>
-          <button
-            onClick={() =>
-              mutate((t) => {
-                t.demand = source
-                t.analyzed = today()
-              })
-            }
-          >
-            Analyze sample description
-          </button>
-          {t.demand && (
-            <>
-              <h3>{t.demand} · demand vs verified coverage</h3>
-              <small>{t.analyzed}</small>
-              <DataTable
-                columns={['In-demand skill', 'Verified', 'Gap', 'Intervention']}
-                rows={Object.keys(names)
-                  .filter((k) => jobs[t.demand].toLowerCase().includes(k))
-                  .map((k) => {
-                    const n = students.filter((s) => verified(s, k)).length
-                    return [
-                      names[k],
-                      n,
-                      students.length - n,
-                      n < students.length
-                        ? 'Run a ' + names[k] + ' assessment lab'
-                        : 'Maintain evidence',
-                    ]
-                  })}
-              />
-            </>
-          )}
-        </section>
         <section className="card">
           <h2>Sample batch forecast</h2>
           <strong className="big-number">{forecast}%</strong>
@@ -307,7 +218,7 @@ export function Intelligence() {
               </div>
             ))}
           <p role="status">{note}</p>
-        </section>
+        </section><MentorAssignments/>
       </div>
     </>
   )
@@ -318,17 +229,18 @@ export function Setup() {
     [recipients, setRecipients] = useState([]),
     [round, setRound] = useState('Aptitude'),
     [slot, setSlot] = useState('')
+  const view=location.pathname.split('/').pop()
+  const titles={rules:'Eligibility Rules',drives:'Drives',mock:'Mock Drive Setup',mailing:'Companies & Mailing'}
+  const [editing,setEditing]=useState('')
   function form(e) {
     e.preventDefault()
     return Object.fromEntries(new FormData(e.currentTarget))
   }
   return (
     <>
-      <Heading title="Drive setup & outreach">
-        Configure local policies, mock questions, invitations and proposed slots.
-      </Heading>
-      <div className="columns">
-        <section className="card">
+      <Heading title={titles[view]}>{view==='mailing'?'Simulated invitations and replies for the company directory.':'College placement administration · Frontend demo'}</Heading>
+      <div className="admin-sections">
+        {view==='rules' && <><section className="card">
           <h2>Eligibility rule v{t.rule.version}</h2>
           <form
             key={t.rule.version}
@@ -339,7 +251,7 @@ export function Setup() {
                   version: t.rule.version + 1,
                   marks: +f.marks,
                   backlogs: +f.backlogs,
-                  skill: f.skill,
+                  skill:f.skill, skills:[...new Set([f.skill,...new FormData(e.target).getAll('extra')])],
                   policy: !!f.policy,
                 }
               })
@@ -378,24 +290,21 @@ export function Setup() {
                 ))}
               </select>
             </label>
+            <fieldset><legend>Additional verified skills</legend>{Object.entries(names).map(([k,v])=><label key={k} className="check"><input name="extra" value={k} type="checkbox" defaultChecked={t.rule.skills?.includes(k)&&k!==t.rule.skill}/>{v}</label>)}</fieldset>
             <label className="check">
               <input name="policy" type="checkbox" defaultChecked={t.rule.policy} />
               Require placement policy acceptance
             </label>
             <button>Publish demo rule</button>
           </form>
-        </section>
-        <section className="card">
-          <h2>Company visit calendar</h2>
-          <DataTable
-            columns={['Activity', 'Slot']}
-            rows={t.calendar.map((e) => [e.title, e.slot])}
-          />
+        </section><RuleDecisions/></>}
+        {view==='drives' && <><Calendar/><section className="card"><h2>Company email</h2>
+          <details><summary>Open sample company email · Lumen Analytics</summary>
           <p>Sample email · “Please reserve {future(18)} at 10:00 for our interview panel.”</p>
-          <button className="secondary" onClick={() => setSlot(future(18) + 'T10:00')}>
+          <button className="secondary" onClick={() => {setSlot(future(18)+'T10:00');mutate(t=>logEvent(t,'Demo scheduling agent','Extracted Lumen interview slot from sample email'))}}>
             Extract proposed slot
           </button>
-          {slot && (
+          </details>{slot && (
             <form
               onSubmit={(e) => {
                 const f = form(e)
@@ -435,13 +344,14 @@ export function Setup() {
               <button>Queue scheduling proposal</button>
             </form>
           )}
-        </section>
-        <section className="card">
+        </section></>}
+        {view==='mock' && <><MockConfig/><section className="card">
           <h2>Mock question bank</h2>
           <form
             onSubmit={(e) => {
               const f = form(e)
-              mutate((t) =>
+              mutate((t) => {
+                if(round==='Interview')logEvent(t,'Demo interview agent','Drafted '+f.role+' interview question')
                 t.bank.push({
                   id: crypto.randomUUID(),
                   round,
@@ -449,8 +359,8 @@ export function Setup() {
                   prompt: f.prompt,
                   answer: f.answer || '',
                   approved: round !== 'Interview',
-                }),
-              )
+                })
+              })
               e.target.reset()
               setNote('Question saved.')
             }}
@@ -495,35 +405,38 @@ export function Setup() {
               <span>
                 {q.prompt}
                 <small>
-                  {q.role} · {q.round} · {q.approved ? 'Available' : 'Awaiting review'}
+                  {q.role} · {q.round} · {q.archived?'Archived':q.approved ? 'Available' : 'Awaiting review'}
                 </small>
               </span>
-              {!q.approved && (
+              {!q.approved && !q.archived && (
                 <button
                   onClick={() =>
                     mutate((t) => {
                       t.bank.find((x) => x.id === q.id).approved = true
+                    logEvent(t,'T&P Officer','Approved interview draft: '+q.prompt)
                     })
                   }
                 >
                   Approve draft
                 </button>
               )}
-              <button
-                className="text-btn"
+              {!q.archived && <button className="secondary" onClick={()=>setEditing(q.id)}>Edit question</button>}
+              {editing===q.id && <form onSubmit={e=>{const f=form(e);mutate(t=>{Object.assign(t.bank.find(x=>x.id===q.id),{prompt:f.prompt,answer:f.answer||'',approved:q.round!=='Interview'})});setEditing('')}}><label>Revised question<input name="prompt" required defaultValue={q.prompt}/></label>{q.round!=='Interview'&&<label>Revised answer<input name="answer" required defaultValue={q.answer}/></label>}<button>Save question</button></form>}
+              <button disabled={q.archived}
+                className="text-btn" 
                 onClick={() =>
                   mutate((t) => {
-                    t.bank = t.bank.filter((x) => x.id !== q.id)
+                    t.bank.find(x=>x.id===q.id).archived=true
                   })
                 }
               >
-                Remove
+                Archive
               </button>
             </div>
           ))}
           <a href="/officer/reports">Inspect student mock reports →</a>
-        </section>
-        <section className="card">
+        </section></>}
+        {view==='mailing' && <section className="card">
           <h2>Company invitations</h2>
           {employers.map((c) => (
             <label className="check" key={c.name}>
@@ -544,6 +457,7 @@ export function Setup() {
           <label>
             Invitation template
             <textarea
+              aria-label="Invitation template"
               value={t.template}
               onChange={(e) =>
                 mutate((t) => {
@@ -585,7 +499,7 @@ export function Setup() {
               )}
             </div>
           ))}
-        </section>
+        </section>}
       </div>
       <p role="status">{note}</p>
     </>

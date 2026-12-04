@@ -20,7 +20,7 @@ function questionSet(student, role, attempt, bank) {
     const [topic, prompt, answer] = variants[(i + seed) % 5]
     return { topic, prompt, answer: String(answer) }
   })
-  const custom = bank.filter((x) => x.approved && x.role === role)
+  const custom = bank.filter((x) => !x.archived && x.approved && x.role === role)
   custom
     .filter((x) => x.round === 'Aptitude')
     .slice(-5)
@@ -52,7 +52,7 @@ function questionSet(student, role, attempt, bank) {
 }
 export function Mock() {
   const { student: s, t, mutate } = useWorkspace()
-  const role = target(s)
+  const role = t.mockDrive?.role || target(s)
   const run = s.mock
   const history = s.results || []
   const [notice, setNotice] = useState('')
@@ -118,7 +118,7 @@ export function Mock() {
       <Heading title="Mock drive">Three-round practice · simulated grading</Heading>
       {!run ? (
         <section className="card">
-          <h2>{role}</h2>
+          <h2>{t.mockDrive?.title || role}</h2>{t.mockDrive && <p>{role} · {t.mockDrive.date}</p>}
           <p>
             30 aptitude questions, two coding problems and one role interview. Answers are saved
             after each step.

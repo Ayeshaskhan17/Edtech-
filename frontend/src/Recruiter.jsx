@@ -18,7 +18,7 @@ export function Recruiter() {
       t.requirements.every((k) => verified(s, k)),
   )
   const candidate = matches.find((s) => s.id === selected) || matches[0]
-  if (!t.access)
+  if (!t.grants?.[t.driveId])
     return (
       <>
         <Heading title="Recruiter access">{college} · Simulated company workspace</Heading>
@@ -31,7 +31,7 @@ export function Recruiter() {
               mutate((t) =>
                 t.queue.push({
                   id: crypto.randomUUID(),
-                  kind: 'Recruiter access',
+                  kind: 'Recruiter access',driveId:t.driveId,companyId:'cobalt',
                   title: 'Cobalt Systems · recruiter access',
                   detail:
                     'Request read-only discovery and permission to propose shortlists for ' +
@@ -56,7 +56,7 @@ export function Recruiter() {
     mutate((t) =>
       t.queue.push({
         id: crypto.randomUUID(),
-        kind,
+        kind,driveId:t.driveId,companyId:'cobalt',
         title,
         detail,
         student: candidate.id,
