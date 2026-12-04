@@ -1,2 +1,2 @@
 # Database
-Provisional SQLite for local development. Member 2 owns schema and migrations. Confirm entities and access rules against the official problem statement before creating tables. Use synthetic seed data only. Database files are gitignored.
+Student authentication and profiles use Supabase PostgreSQL. Apply `migrations/001_student_profiles.sql` once using the Supabase SQL Editor in the project's development database. It seeds EDULINK Demo College and provisions profiles for existing and future auth users. Run `tests/student_profile_isolation.sql` separately to check the student policies. The test rolls back its synthetic fixtures. See the root README for Auth and frontend setup.
