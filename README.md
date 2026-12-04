@@ -63,6 +63,12 @@ The T&P Officer workspace includes **Bulk Import Students**. This route requires
 
 The bulk import Prisma schema additions are review-only. Generate the Prisma client with `prisma generate --schema ../database/schema.prisma` from `backend/` after installing requirements. Do not run `prisma migrate`, `prisma db push`, or SQL to synchronize the proposed import models; migrations are reviewed and applied separately.
 
+## University Admin
+
+`/university` is the authenticated University Admin workspace. Sign in with Supabase Auth; the API derives university scope from approved University Admin memberships and lists only colleges linked to that university. University Admins can inspect real college/student/department/T&P Officer counts and submit college registration requests. Requests are pending until a Platform Super Admin approves them. Placement rates, skill coverage, and placement progress display as unavailable because those outcome metrics are not stored by the current schema.
+
+The Prisma schema proposes `University`, `UniversityMembership`, `PlatformMembership`, and `AuditEvent`, and extends the shared `MembershipRole` enum. `College.universityId` is nullable so standalone colleges remain outside university access. Platform Super Admin setup/role assignment is restricted to existing approved `PLATFORM_SUPER_ADMIN` memberships; initial membership provisioning requires a separately reviewed administrative setup. No migrations or schema synchronization were performed. The current PostgreSQL RLS policies cover only student profiles; review and add RLS for new tenant tables through the separately managed migration process before production deployment. See [API contract](docs/api-contract.md) and [database notes](database/README.md).
+
 ## Team workflow
 
 Member 1 owns this student milestone on `feature/student-profile`. Member 2 owns target companies, skill gaps, mock drives, reports, and learning paths. Review the proposed skills handoff in `docs/api-contract.md` together before adding the shared interface. Use feature branches and review pull requests before merging to main. See `AGENTS.md` and `docs/team-plan.md` for the original team plan. Use synthetic demo data.

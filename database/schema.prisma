@@ -9,7 +9,11 @@ datasource db {
 }
 
 enum MembershipRole {
+  PLATFORM_SUPER_ADMIN
+  UNIVERSITY_ADMIN
   COLLEGE_ADMIN
+  T_AND_P_OFFICER
+  DEPARTMENT_OFFICER
   STUDENT
   RECRUITER
 }
@@ -38,14 +42,52 @@ enum ProvisioningStatus {
   FAILED
 }
 
-model College {
-  id          String             @id @db.Uuid
-  name        String             @map("display_name")
-  departments Department[]
-  memberships CollegeMembership[]
-  students    Student[]
-  imports     BulkImportJob[]
+enum UniversityStatus {
+  ACTIVE
+  SUSPENDED
+}
 
+enum CollegeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model University {
+  id          String                @id @default(uuid()) @db.Uuid
+  name        String
+  code        String                @unique
+  email       String?
+  address     String?
+  status      UniversityStatus     @default(ACTIVE)
+  colleges    College[]
+  memberships UniversityMembership[]
+  auditEvents AuditEvent[]
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   DateTime              @updatedAt @map("updated_at")
+
+  @@map("universities")
+}
+
+model College {
+  id           String             @id @db.Uuid
+  name         String             @map("display_name")
+  code         String?            @unique
+  email        String?
+  address      String?
+  status       CollegeStatus      @default(APPROVED)
+  universityId String?            @db.Uuid @map("university_id")
+  university   University?        @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  departments  Department[]
+  memberships  CollegeMembership[]
+  students     Student[]
+  imports      BulkImportJob[]
+  auditEvents  AuditEvent[]
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  @@index([universityId, status])
   @@map("colleges")
 }
 
@@ -55,6 +97,7 @@ model Department {
   name      String
   college   College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   students  Student[]
+  memberships CollegeMembership[]
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
@@ -70,13 +113,63 @@ model CollegeMembership {
   userId    String           @db.Uuid @map("user_id")
   role      MembershipRole
   status    MembershipStatus @default(PENDING)
+  departmentId String?        @db.Uuid @map("department_id")
   college   College          @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  department Department?     @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   createdAt DateTime         @default(now()) @map("created_at")
   updatedAt DateTime         @updatedAt @map("updated_at")
 
   @@unique([collegeId, userId, role])
   @@index([userId, status, role])
   @@map("college_memberships")
+}
+
+// University-scoped memberships share MembershipRole with college roles.
+model UniversityMembership {
+  id           String           @id @default(uuid()) @db.Uuid
+  universityId String           @db.Uuid @map("university_id")
+  userId       String           @db.Uuid @map("user_id")
+  role         MembershipRole
+  status       MembershipStatus @default(PENDING)
+  university   University       @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  @@unique([universityId, userId, role])
+  @@index([userId, status, role])
+  @@map("university_memberships")
+}
+
+// Platform-wide membership has no college or university tenant scope.
+model PlatformMembership {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @unique @db.Uuid @map("user_id")
+  role      MembershipRole
+  status    MembershipStatus @default(PENDING)
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  @@index([userId, status, role])
+  @@map("platform_memberships")
+}
+
+model AuditEvent {
+  id           String      @id @default(uuid()) @db.Uuid
+  actorUserId  String      @db.Uuid @map("actor_user_id")
+  action       String
+  targetType   String      @map("target_type")
+  targetId     String      @db.Uuid @map("target_id")
+  universityId String?     @db.Uuid @map("university_id")
+  collegeId    String?     @db.Uuid @map("college_id")
+  details      String      @default("{}") @db.Text
+  university   University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  college      College?    @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@index([universityId, createdAt])
+  @@index([collegeId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_events")
 }
 
 model Student {

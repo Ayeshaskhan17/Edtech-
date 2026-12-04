@@ -104,7 +104,7 @@ export default function StudentImport() {
       const response = await fetch(`/api/college/students/import/template?format=${format}`, { headers: { Authorization: `Bearer ${session.access_token}` } })
       if (!response.ok) { const data = await response.json(); throw new Error(data.detail || 'Could not download the template.') }
       const blob = await response.blob(), url = URL.createObjectURL(blob), anchor = document.createElement('a')
-      anchor.href = url; anchor.download = `placeiq-student-template.${format}`; anchor.click(); URL.revokeObjectURL(url)
+      anchor.href = url; anchor.download = `edulink-student-template.${format}`; anchor.click(); URL.revokeObjectURL(url)
     } catch (error) { setMessage(error.message) }
   }
   const openImport = async id => {
