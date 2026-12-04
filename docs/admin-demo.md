@@ -1,6 +1,6 @@
 # EDULINK officer demo
 
-From `frontend`, run `npm.cmd ci` and `npm.cmd run dev`. Open [Placement Operations](http://localhost:5173/officer) and choose **Demo sign-in**. In an existing demo session, choose **T&P Officer** under **Demo workspace**. On mobile, open navigation first.
+From `frontend`, run `npm.cmd ci` and `npm.cmd run dev`. Open [T&P Officer Sign In](http://localhost:5173/officer/login). Expand **T&P Officer demo credentials** and choose **Sign in with T&P Officer demo account**. Sign out first if a different role is active.
 
 | # | Screen | Acceptance action |
 |---|---|---|

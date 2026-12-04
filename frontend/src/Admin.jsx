@@ -49,9 +49,9 @@ export function MockConfig(){
  <label>Drive name<input name="title" defaultValue={t.mockDrive?.title||'Placement practice'} required/></label><label>Practice role<select name="role" defaultValue={t.mockDrive?.role}>{Object.keys(roles).map(r=><option key={r}>{r}</option>)}</select></label><label>Practice date<input name="date" type="date" defaultValue={t.mockDrive?.date||future(7)} required/></label><button>Save mock drive</button></form>{t.mockDrive&&<p role="status">{t.mockDrive.title} · {t.mockDrive.role} · {t.mockDrive.date}</p>}</section>
  <section className="card"><h2>Individual mock report</h2><label>Student report<select aria-label="Student report" value={s?.id||''} onChange={e=>setId(e.target.value)}>{students.map(s=><option key={s.id} value={s.id}>{s.portfolio.profile.name}</option>)}</select></label><DataTable columns={['Attempt','Role','Aptitude /30','Coding /20','Interview /10','Weak topics']} rows={(s?.results||[]).map((r,i)=>[i+1,r.role,...r.scores,r.weak.join(', ')||'—'])}/></section></>
 }
-export function Access(){
- const {t,college,mutate,setCollege,reviewHref}=useWorkspace(),q=t.queue.findLast(q=>q.kind==='Recruiter access'&&q.driveId===t.driveId)
+export function Access({signOut}){
+ const {t,college,mutate,reviewHref}=useWorkspace(),q=t.queue.findLast(q=>q.kind==='Recruiter access'&&q.driveId===t.driveId)
  return <><Heading title="Recruiter Access">Simulated access grant for the Cobalt Systems campus drive.</Heading><section className="card"><h2>Cobalt Systems · {college}</h2><p>Drive {t.driveId} · {t.grants?.[t.driveId]?'Approved':q?.decision||'Awaiting approval'}</p>
  {q&&!q.decision?<a href={reviewHref(q.id)}>Review access request →</a>:!t.grants?.[t.driveId]&&<button onClick={()=>mutate(t=>t.queue.push({id:crypto.randomUUID(),companyId:'cobalt',driveId:t.driveId,kind:'Recruiter access',title:'Cobalt Systems · recruiter access',detail:'Simulated read-only candidate discovery for '+t.driveId}))}>Create demo access request</button>}
- <a href="/recruiter" onClick={()=>setCollege(college)}>Open recruiter candidate search →</a></section></>
+ <button className="secondary" onClick={()=>signOut(college)}>Sign out to use the Recruiter portal</button></section></>
 }
