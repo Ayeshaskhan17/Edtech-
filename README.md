@@ -12,9 +12,15 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open `http://localhost:5173/login` and choose **Demo sign-in** for a populated portfolio, or use `/register` to create an empty local account. Use synthetic details. The dashboard, profile and resume preview, skills and evidence, and GitHub demo are available at `/dashboard`, `/profile`, `/skills`, and `/integrations`. Data persists across reloads and sign-outs in the same browser tab. Closing the tab ends the demo session. Sample GitHub repositories are bundled with the frontend. No credentials, environment file, or backend service are needed.
+Open `http://localhost:5173/`, choose a portal, and expand the demo credentials on its sign-in page. All three sample accounts use `EdulinkDemo2026!`. Enter the credentials or choose the demo-account sign-in button.
 
-Use **Demo workspace** in the sidebar to move between roles in the same tab. Start at `/readiness` with Backend Developer, complete `/mock`, and submit the SQL project. At `/officer/reviews`, approve that project and inspect the updated eligibility at `/drives`. A recruiter at `/recruiter` requests officer approval before searching for verified SQL and proposing a shortlist. The college selector switches the institutional workspace; the student belongs to their home college.
+| Role | Sign in | Register | Demo email | Dashboard |
+|---|---|---|---|---|
+| Student | `/student/login` | `/student/register` | `mira@example.test` | `/dashboard` |
+| T&P Officer | `/officer/login` | `/officer/register` | `officer@example.test` | `/officer` |
+| Recruiter | `/recruiter/login` | `/recruiter/register` | `recruiter@example.test` | `/recruiter` |
+
+Use fictional details. Student registrations can sign in immediately. New officer and recruiter requests remain pending in this demo. Sign out to return to the public entry page, then sign in to the other portal. Use the same tab to keep shared placement records across sessions. Sample integrations and access controls run in the browser.
 
 Officer operations are at `/officer`, setup and invitations at `/officer/setup`, sample analyses at `/officer/intelligence`, and college/department/university reports at `/officer/reports`. The [20-feature review checklist](docs/feature-checklist.md) maps the brief to demo interactions, backend dependencies and acceptance checks.
 

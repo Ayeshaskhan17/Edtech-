@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AuthForm from './AuthForm';
+import PortalEntry from './PortalEntry';
 import { BrandLink } from './Brand';
 import { Dashboard, Profile } from './StudentPages';
 import Skills from './Skills';
 import Integrations from './Integrations';
 import { writeStore } from './demo';
+import { accountRole, authPath, roleInfo, roles } from './demoAuth';
 import {Workspace,loadWorkspace,workspaceValue} from './Workspace';
 import {Readiness,Drives} from './Readiness';
 import {Mock} from './Mock';
@@ -30,6 +32,10 @@ const pages = [
   ['/recruiter','Discover Candidates',Recruiter,UserRound],
   ['/privacy', 'Privacy & consent', Integrations, ShieldCheck],
 ];
+const aliases = {'/officer/setup':'/officer/mock', '/officer/intelligence':'/officer/demand', '/admin':'/officer'};
+const pageRole = path => path.startsWith('/officer') ? 'officer' : path==='/recruiter' ? 'recruiter' : 'student';
+const findPage = path => pages.find(([url]) => url===(aliases[path] || path));
+
 function App() {
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
@@ -39,25 +45,44 @@ function App() {
     return () => window.removeEventListener('keydown', escape);
   }, []);
   const [store, setStore] = useState(loadWorkspace);
-  const account = store.accounts.find(a => a.id === store.active);
-  const aliases={'/officer/setup':'/officer/mock','/officer/intelligence':'/officer/demand','/admin':'/officer'};
-  const page = pages.find(([path]) => path === (aliases[location.pathname]||location.pathname)) || pages[0];
-  const register = !account && location.pathname === '/register';
-  const route = account ? page[0] : register ? '/register' : '/login';
+  const currentRole = accountRole(store);
+  const pathname = location.pathname;
+  const requested = findPage(pathname);
+  const [, first, second, extra] = pathname.split('/');
+  const legacyRole = (first === 'login' || first === 'register') && roles.includes(second) ? second : null;
+  const isAuth = !extra && roles.includes(first) && (second === 'login' || second === 'register');
+  const fallback = currentRole ? roleInfo[currentRole].destination : '/';
+  const page = requested && currentRole === pageRole(requested[0]) ? requested : findPage(fallback);
+  let route = '/';
+  if (legacyRole) route = authPath(legacyRole, first);
+  else if (pathname === '/register') route = authPath('student', 'register');
+  else if (isAuth) route = authPath(first, second);
+  else if (requested) route = currentRole ? page[0] : authPath(pageRole(requested[0]), 'login');
+  function nextPath(session) {
+    const role = accountRole(session);
+    const next = new URLSearchParams(location.search).get('next');
+    const nextPage = next && findPage(next.split(/[?#]/)[0]);
+    return nextPage && pageRole(nextPage[0]) === role ? next : roleInfo[role].destination;
+  }
   React.useEffect(() => {
-    if (location.pathname !== route) {
-      const requested = pages.some(([path]) => path === location.pathname);
-      const next = !account && requested ? '?next=' + encodeURIComponent(location.pathname + location.search) : '';
-      history.replaceState(null, '', route + next);
+    if (pathname !== route) {
+      const suffix = legacyRole || (currentRole && requested?.[0] === route) || isAuth
+        ? location.search + location.hash
+        : !currentRole && requested ? '?next=' + encodeURIComponent(pathname + location.search + location.hash) : '';
+      location.replace(route + suffix);
+      return;
     }
-    document.title = (account ? page[1] : register ? 'Register' : 'Student sign in') + ' | EDULINK';
-  }, [account, page, route, register]);
-  const mode=page[0].startsWith('/officer')?'T&P Officer':page[0]==='/recruiter'?'Recruiter':'Student';
-  const routes=pages.filter(([path])=>mode==='T&P Officer'?path.startsWith('/officer'):mode==='Recruiter'?path==='/recruiter':!path.startsWith('/officer')&&path!=='/recruiter');
+    const title = isAuth ? roleInfo[first].label + (second === 'login' ? ' Sign In' : ' Registration')
+      : pathname === '/' ? 'Portals' : page[1];
+    document.title = title + ' | EDULINK';
+  }, [pathname, currentRole, route, isAuth, first, second, legacyRole]);
+  const mode = currentRole ? roleInfo[currentRole].label : 'Student';
+  const routes = currentRole ? pages.filter(([path])=>pageRole(path)===currentRole) : [];
+  const account = currentRole==='student' ? store.accounts.find(a=>a.id===store.active) : undefined;
   const save=next=>{writeStore(next);setStore(next)};
   const workspace=workspaceValue(store,save,mode);
-  const admin=account && mode==='T&P Officer';
-  const campuses=admin && workspace.scope==='University' && !['/officer/cohorts','/officer/reports'].includes(route)? colleges:[store.platform.college];
+  const admin=currentRole==='officer';
+  const campuses=admin && workspace.scope==='University' && !['/officer/cohorts','/officer/reports'].includes(route)? colleges:[workspace.college === 'Both colleges' ? store.platform.college : workspace.college];
   React.useEffect(()=>{if(location.hash){document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}},[route]);
   function update(portfolio) {
     const changes=[];
@@ -68,35 +93,40 @@ function App() {
     writeStore(next);
     setStore(next);
   }
-  function logout() {
-    writeStore({ ...store, active: null });
-    location.replace('/login');
+  function signOut(college = store.platform.college) {
+    writeStore({ ...store, active: null, platform: { ...store.platform, college } });
+    location.replace('/');
   }
+  if (pathname !== route) return null;
+  if (pathname === '/') return <main className="public-main"><PortalEntry currentRole={currentRole} signOut={() => signOut()}/></main>;
+  if (isAuth) return <main className="public-main">{currentRole ? <section className="card auth-layout">
+    <h1>{roleInfo[first].label} {second === 'login' ? 'Sign In' : 'Registration'}</h1>
+    <p>You are signed in as {roleInfo[currentRole].label}. Sign out to use another account.</p>
+    <div className="actions"><a href={fallback}>Continue to dashboard</a><button onClick={() => signOut()}>Sign out</button></div>
+    <a href="/">Back to EDULINK</a>
+  </section> : <AuthForm register={second==='register'} role={first} getStore={loadWorkspace} nextPath={nextPath}/>}</main>;
   const Page = page[2];
   const profile = account?.portfolio.profile;
   const pending = account?.portfolio.proofs.filter(p => p.pending) || [];
   return <Workspace.Provider value={workspace}><div className="shell">
     {menu && <button className="scrim" aria-label="Dismiss navigation" onClick={() => setMenu(false)}/>}
     <aside id="student-sidebar" className={'sidebar' + (menu ? ' opened' : '')}>
-      <BrandLink href={account ? '/skills' : '/login'}/>
-      {account && <label className="portal-switch">Demo workspace<select aria-label="Demo workspace" value={mode} onChange={e=>location.assign({'Student':'/readiness','T&P Officer':'/officer','Recruiter':'/recruiter'}[e.target.value])}>{['Student','T&P Officer','Recruiter'].map(m=><option key={m}>{m}</option>)}</select></label>}
-      {admin && <div className="admin-scope"><label>Demo access scope<select value={workspace.scope} onChange={e=>workspace.setScope(e.target.value)}>{['Officer','College','Department','University'].map(v=><option key={v}>{v}</option>)}</select></label>
-      {workspace.scope==='Department' && <label>Department<select value={workspace.department} onChange={e=>workspace.setDepartment(e.target.value)}>{[...new Set(['Computer Science','Electronics',...store.accounts.map(a=>a.portfolio.profile.branch)])].map(v=><option key={v}>{v}</option>)}</select></label>}</div>}
-      <nav aria-label="Workspace navigation">{account ? routes.map(([path,label,,Icon]) =>
-        <a key={path} href={path} aria-current={path === route ? 'page' : undefined}><Icon/>{label}</a>) :
-        <><a href="/login" aria-current={!register ? 'page' : undefined}><UserRound/>Student sign in</a>
-        <a href="/register" aria-current={register ? 'page' : undefined}><GraduationCap/>Registration</a></>}</nav>
-      {account && <button className="logout" onClick={logout}><LogOut/>Sign out</button>}
+      <BrandLink href={fallback}/>
+      {admin && <div className="admin-scope"><label>Demo access scope<select aria-label="Demo access scope" value={workspace.scope} onChange={e=>workspace.setScope(e.target.value)}>{['Officer','College','Department','University'].map(v=><option key={v}>{v}</option>)}</select></label>
+      {workspace.scope==='Department' && <label>Department<select aria-label="Department" value={workspace.department} onChange={e=>workspace.setDepartment(e.target.value)}>{[...new Set(['Computer Science','Electronics',...store.accounts.map(a=>a.portfolio.profile.branch)])].map(v=><option key={v}>{v}</option>)}</select></label>}</div>}
+      <nav aria-label="Workspace navigation">{routes.map(([path,label,,Icon]) =>
+        <a key={path} href={path} aria-current={path === route ? 'page' : undefined}><Icon/>{label}</a>)}</nav>
+      <button className="logout" onClick={() => signOut()}><LogOut/>Sign out</button>
     </aside>
     <div className="workspace"><header className="topbar">
       <button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menu} aria-controls="student-sidebar" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
-      <BrandLink mobile href={account ? '/skills' : '/login'}/>
+      <BrandLink mobile href={fallback}/>
       <label className="college" title={workspace.college}><Building2/><select aria-label="College" value={mode==='Student'?workspace.college:store.platform.college} onChange={e=>workspace.setCollege(e.target.value)} disabled={admin && workspace.scope==='University'}>{(mode==='Student'?[workspace.college]:colleges).map(c=><option key={c}>{c}</option>)}</select><ChevronDown size={14}/></label>
       {admin && <div className="admin-tools"><a href="/officer/reports#fairness">Fairness Review</a><a href="/officer/reviews#audit">Audit Log</a><a href="/officer/reports#exports">Export Report</a></div>}
-      {account && mode !== 'Student' && <strong>{mode} · Demo</strong>}
+      {currentRole && mode !== 'Student' && <strong>{mode} · Demo</strong>}
       {account && mode === 'Student' && <div className="identity"><button className="bell" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}><Bell size={19}/></button>
         {notifications && <section className="popover"><h2>Notifications</h2>{pending.length ? pending.map(p => <p key={p.id}>{p.title} · Pending review</p>) : <p>No pending reviews.</p>}</section>}
         <a className="person" href="/profile"><span className="avatar">{profile.name.split(/\s+/).slice(0,2).map(n => n[0]).join('')}</span><span><strong>{profile.name}</strong><small>B.Tech · {profile.branch}</small></span></a></div>}
-    </header><main>{account ? campuses.map(c=><Workspace.Provider key={c+workspace.scope+workspace.department} value={workspaceValue(store,save,mode,c)}>{campuses.length>1 && <h2 className="campus-heading">{c}</h2>}<Page data={account.portfolio} update={update}/></Workspace.Provider>) : <AuthForm register={register}/>}</main></div></div></Workspace.Provider>;
+    </header><main>{campuses.map(c=><Workspace.Provider key={c+workspace.scope+workspace.department} value={workspaceValue(store,save,mode,c)}>{campuses.length>1 && <h2 className="campus-heading">{c}</h2>}<Page data={account?.portfolio} update={update} signOut={signOut}/></Workspace.Provider>)}</main></div></div></Workspace.Provider>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

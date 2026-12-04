@@ -175,7 +175,6 @@ dt { font-size:12px;color:var(--muted) }
 }
 
 /* Placement workspaces share the student portal's sky-blue tokens. */
-.portal-switch { padding:0 9px 16px; font-size:12px; color:var(--muted) }
 .sidebar { overflow-y:auto }
 .sidebar nav { margin-bottom:12px }
 .filters { display:flex; flex-wrap:wrap; gap:12px }
@@ -218,3 +217,19 @@ details form { margin-top:12px }
 .campus-heading {color:var(--primary);border-bottom:2px solid var(--line)}
 @media(max-width:1000px){.admin-middle {grid-template-columns:1fr}.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.topbar:has(.admin-tools){height:auto;min-height:55px;flex-wrap:wrap;padding-block:8px}.admin-tools{order:5;width:100%;margin:0}.topbar:has(.admin-tools)>strong{font-size:11px}.admin-kpis{gap:8px}.admin-kpis .card{padding:12px}.queue-row small{white-space:nowrap}}
+
+.demo-credentials { border-top:1px solid var(--line); padding-top:9px; overflow-wrap:anywhere }
+.demo-credentials p { margin-block:5px }
+
+.public-main { min-height:100dvh }
+.portal-entry { width:min(100%, 880px); margin:0 auto; display:grid; gap:24px }
+.portal-heading { text-align:center; display:grid; gap:8px }
+.portal-heading .full-logo { width:132px; margin-bottom:8px }
+.portal-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+.portal-card { gap:10px }
+.portal-card > svg { color:var(--primary) }
+.portal-card h2 { margin-bottom:4px }
+.portal-primary,.portal-secondary { display:block; text-align:center; padding:8px; border:1px solid var(--primary); border-radius:6px; font-weight:600 }
+.portal-primary { background:var(--primary); color:var(--surface) }
+.portal-session { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center }
+@media(max-width:700px) { .portal-cards { grid-template-columns:1fr } }
