@@ -12,11 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+import httpx
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 
 from app.student_import import MAX_ROWS, REQUIRED_COLUMNS, parse_file, validate_rows
 
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 logger = logging.getLogger(__name__)
 
 
@@ -50,13 +53,40 @@ def _db(request: Request):
     return db
 
 
-async def _admin(request: Request) -> dict[str, Any]:
-    # The host authentication middleware must set this trusted principal. Never accept a user or
-    # college identity from request fields or headers supplied by the browser.
-    principal = getattr(request.state, "authenticated_user", None)
-    user_id = principal.get("id") if isinstance(principal, dict) else getattr(principal, "id", None)
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Sign in with a College Admin account to continue.")
+async def _supabase_user(authorization: str | None) -> dict[str, str]:
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        raise HTTPException(status_code=401, detail="Sign in with an approved College Admin account to continue.")
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    publishable_key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+    if not supabase_url or not publishable_key:
+        raise HTTPException(status_code=503, detail="Supabase authentication is not configured on this server.")
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(
+                f"{supabase_url}/auth/v1/user",
+                headers={"apikey": publishable_key, "Authorization": f"Bearer {token.strip()}"},
+            )
+    except httpx.HTTPError as exc:
+        logger.warning("Supabase Auth validation is unavailable: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Could not validate the sign-in session. Try again.") from exc
+    if response.status_code in {401, 403}:
+        raise HTTPException(status_code=401, detail="Your sign-in session is invalid or expired. Sign in again.")
+    if response.status_code != 200:
+        raise HTTPException(status_code=503 if response.status_code >= 500 else 401, detail="Could not validate the sign-in session.")
+    try:
+        user = response.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=503, detail="Supabase Auth returned an invalid response.") from exc
+    user_id = user.get("id") if isinstance(user, dict) else None
+    if not isinstance(user_id, str) or not user_id:
+        raise HTTPException(status_code=401, detail="Supabase Auth did not return a valid user.")
+    return {"id": user_id, "email": str(user.get("email") or "")}
+
+
+async def _admin(request: Request, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    principal = await _supabase_user(authorization)
+    user_id = principal["id"]
     db = _db(request)
     memberships = await db.collegemembership.find_many(
         where={"userId": str(user_id), "status": "APPROVED", "role": "COLLEGE_ADMIN"}

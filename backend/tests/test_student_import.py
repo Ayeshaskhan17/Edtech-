@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import _admin, app
+from app.main import _admin, _supabase_user, app
 from app.student_import import parse_file, validate_rows
 
 
@@ -88,6 +88,48 @@ def test_import_endpoint_rejects_anonymous_user():
     response = TestClient(app).get("/api/college/students/import/history")
     assert response.status_code == 401
     assert "College Admin" in response.json()["detail"]
+
+
+def test_supabase_auth_token_is_verified_and_only_server_user_fields_are_kept(monkeypatch):
+    class Response:
+        status_code = 200
+        def json(self):
+            return {"id": "admin-1", "email": "admin@example.com", "user_metadata": {"role": "COLLEGE_ADMIN"}, "college_id": "attacker-controlled"}
+
+    class Client:
+        def __init__(self, timeout):
+            assert timeout == 5.0
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def get(self, url, headers):
+            assert url == "https://placeiq.example/auth/v1/user"
+            assert headers == {"apikey": "publishable-key", "Authorization": "Bearer valid-token"}
+            return Response()
+
+    monkeypatch.setenv("SUPABASE_URL", "https://placeiq.example/")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "publishable-key")
+    monkeypatch.setattr("app.main.httpx.AsyncClient", Client)
+    user = asyncio.run(_supabase_user("Bearer valid-token"))
+    assert user == {"id": "admin-1", "email": "admin@example.com"}
+
+
+def test_supabase_auth_rejects_expired_or_invalid_token(monkeypatch):
+    from fastapi import HTTPException
+
+    class Response:
+        status_code = 401
+    class Client:
+        def __init__(self, timeout): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def get(self, *args, **kwargs): return Response()
+
+    monkeypatch.setenv("SUPABASE_URL", "https://placeiq.example")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "publishable-key")
+    monkeypatch.setattr("app.main.httpx.AsyncClient", Client)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(_supabase_user("Bearer expired-token"))
+    assert error.value.status_code == 401
 
 
 class FakeModel:
@@ -180,16 +222,17 @@ def test_existing_prn_is_reported_in_preview():
     _clear_overrides()
 
 
-def test_authenticated_admin_cannot_select_membership_from_another_college():
+def test_authenticated_admin_college_is_derived_from_approved_membership(monkeypatch):
     class Memberships:
         async def find_many(self, where):
             return [SimpleNamespace(collegeId="college-2")]
 
-    request = SimpleNamespace(state=SimpleNamespace(authenticated_user={"id": "admin-1", "college_id": "college-1"}), app=SimpleNamespace(state=SimpleNamespace(prisma=SimpleNamespace(collegemembership=Memberships()))))
-    from fastapi import HTTPException
-    with pytest.raises(HTTPException) as error:
-        asyncio.run(_admin(request))
-    assert error.value.status_code == 403
+    request = SimpleNamespace(state=SimpleNamespace(), app=SimpleNamespace(state=SimpleNamespace(prisma=SimpleNamespace(collegemembership=Memberships()))))
+    async def verified_user(_authorization):
+        return {"id": "admin-1", "email": "admin@example.com"}
+    monkeypatch.setattr("app.main._supabase_user", verified_user)
+    actor = asyncio.run(_admin(request, "Bearer verified-token"))
+    assert actor == {"user_id": "admin-1", "college_id": "college-2"}
 
 
 def test_failed_database_insert_rolls_back_and_records_failed_job():

@@ -39,80 +39,85 @@ enum ProvisioningStatus {
 }
 
 model College {
-  id          String             @id @default(cuid())
-  name        String
+  id          String             @id @db.Uuid
+  name        String             @map("display_name")
   departments Department[]
   memberships CollegeMembership[]
   students    Student[]
   imports     BulkImportJob[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+
+  @@map("colleges")
 }
 
 model Department {
-  id        String    @id @default(cuid())
-  collegeId String
+  id        String    @id @default(uuid()) @db.Uuid
+  collegeId String    @db.Uuid @map("college_id")
   name      String
   college   College   @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   students  Student[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
 
   @@unique([collegeId, name])
   @@index([collegeId])
+  @@map("departments")
 }
 
 // userId is issued by the host authentication provider; credentials are not stored here.
 model CollegeMembership {
-  id        String           @id @default(cuid())
-  collegeId String
-  userId    String
+  id        String           @id @default(uuid()) @db.Uuid
+  collegeId String           @db.Uuid @map("college_id")
+  userId    String           @db.Uuid @map("user_id")
   role      MembershipRole
   status    MembershipStatus @default(PENDING)
   college   College          @relation(fields: [collegeId], references: [id], onDelete: Cascade)
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
 
   @@unique([collegeId, userId, role])
   @@index([userId, status, role])
+  @@map("college_memberships")
 }
 
 model Student {
-  id                 String             @id @default(cuid())
-  collegeId          String
-  departmentId       String
-  fullName           String
+  id                 String             @id @default(uuid()) @db.Uuid
+  collegeId          String             @db.Uuid @map("college_id")
+  departmentId       String             @db.Uuid @map("department_id")
+  userId             String?            @unique @db.Uuid @map("user_id")
+  fullName           String             @map("full_name")
   email              String
   prn                String
-  academicYear       String
+  academicYear       String             @map("academic_year")
   division           String?
-  provisioningStatus ProvisioningStatus @default(NOT_CREATED)
+  provisioningStatus ProvisioningStatus @default(NOT_CREATED) @map("provisioning_status")
   college            College            @relation(fields: [collegeId], references: [id], onDelete: Cascade)
   department         Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
 
   @@unique([collegeId, prn])
   @@unique([collegeId, email])
   @@index([collegeId, departmentId])
+  @@map("students")
 }
 
 model BulkImportJob {
   id                String       @id
-  collegeId         String
-  uploadedBy        String
-  fileName          String
-  totalRecords      Int
-  successfulRecords Int          @default(0)
-  duplicateRecords  Int          @default(0)
-  invalidRecords    Int          @default(0)
+  collegeId         String       @db.Uuid @map("college_id")
+  uploadedBy        String       @db.Uuid @map("uploaded_by")
+  fileName          String       @map("file_name")
+  totalRecords      Int          @map("total_records")
+  successfulRecords Int          @default(0) @map("successful_records")
+  duplicateRecords  Int          @default(0) @map("duplicate_records")
+  invalidRecords    Int          @default(0) @map("invalid_records")
   status            ImportStatus @default(PENDING)
   // Short-lived preview rows; purge after the retention policy expires.
-  previewData       String       @db.Text
+  previewData       String       @db.Text @map("preview_data")
   college           College      @relation(fields: [collegeId], references: [id], onDelete: Cascade)
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
 
   @@index([collegeId, createdAt])
   @@index([uploadedBy, collegeId])
+  @@map("bulk_import_jobs")
 }
