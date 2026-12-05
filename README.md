@@ -75,6 +75,14 @@ The bulk import Prisma schema additions are review-only. Generate the Prisma cli
 
 The Prisma schema proposes `University`, `UniversityMembership`, `PlatformMembership`, and `AuditEvent`, and extends the shared `MembershipRole` enum. `College.universityId` is nullable so standalone colleges remain outside university access. Platform Super Admin setup/role assignment is restricted to existing approved `PLATFORM_SUPER_ADMIN` memberships; initial membership provisioning requires a separately reviewed administrative setup. No migrations or schema synchronization were performed. The current PostgreSQL RLS policies cover only student profiles; review and add RLS for new tenant tables through the separately managed migration process before production deployment. See [API contract](docs/api-contract.md) and [database notes](database/README.md).
 
+## Gemini AI
+
+The AI API uses the existing backend `GEMINI_API_KEY` and `GEMINI_MODEL` variables. Keep them in the ignored `backend/.env`; never add them to frontend variables. Configure the existing Supabase settings on backend and frontend as well. Student access requires a verified Supabase account linked to an imported `Student.userId`; the local demo accounts do not grant backend access. Admin industry analysis requires an approved College Admin or University Admin membership.
+
+The six student/admin capabilities and their request contracts are documented in [API contract](docs/api-contract.md). The Prisma schema now proposes `AIAnalysis`, `AIInterviewSession`, and `LearningPath`; no migration or database synchronization was run. Review/migrate those models and add tenant RLS policies before enabling persistence in a deployed environment. The current schema has no student skill/evidence or company posting dataset, so profile inputs and matching requirements are supplied by the signed-in student, and the industry analyzer accepts actual job description text. Historical trends and database-derived skill gaps are reported unavailable.
+
+Run the backend from `backend/` with `python -m uvicorn app.main:app --reload`; run the frontend from `frontend/` with `npm run dev`. The safe health endpoint is `GET /api/ai/health`; it reports whether the two Gemini settings are present and does not reveal either value. A live Gemini model/connectivity check could not be completed in this environment.
+
 ## Team workflow
 
 Member 1 owns this student milestone on `feature/student-profile`. Member 2 owns target companies, skill gaps, mock drives, reports, and learning paths. Review the proposed skills handoff in `docs/api-contract.md` together before adding the shared interface. Use feature branches and review pull requests before merging to main. See `AGENTS.md` and `docs/team-plan.md` for the original team plan. Use synthetic demo data.

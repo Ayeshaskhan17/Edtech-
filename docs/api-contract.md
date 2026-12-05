@@ -35,3 +35,23 @@ Student profile milestone: the frontend's earlier Supabase Auth/Data API integra
 Student skills handoff: a proposed per-student record has `skill_id` (stable catalog ID), `display_name`, `verification_status` (`Claimed`, `Observed`, `Evidence-linked`, `Verified`, or `Expired`), and `expires_at` (ISO 8601 UTC or null). A requirement is met only by a matching skill ID with status `Verified` and no expiry or an expiry strictly later than the evaluation time. Transport and persistence are deferred to the skills milestone.
 
 The import and university models are proposed in `database/schema.prisma`; the schema is not migrated or synchronized by this feature. Production routing remains to be configured. Existing SQL RLS only covers `student_profiles`; the new Prisma-managed tenant tables do not yet have RLS policies. Before production deployment, review and add policies in the separately reviewed database migration process; application authorization currently enforces tenant scope on every university and import query.
+
+## AI capabilities
+
+All AI routes use the existing Supabase Bearer session. Student routes derive the student and college from the verified session's linked `Student.userId`; callers cannot select another student. Admin industry analysis requires an approved College Admin or University Admin membership; university scope is derived from approved memberships and may be selected with `X-University-ID` only when authorized.
+
+| Method | Endpoint | Contract |
+|---|---|---|
+| GET | `/api/ai/health` | Returns safe configuration status; never returns the Gemini key or configured model name. |
+| POST | `/api/ai/skills/analyze` | Student-owned `skills[]`, `projects[]`, `certificates[]`, and `evidence[]`; returns self-declared/evidence-linked suggestions, missing evidence, and recommendations. |
+| POST | `/api/ai/resume/generate` | Same profile payload; returns editable structured resume sections. |
+| POST | `/api/ai/interview/start` | `{ role, interview_type, difficulty, skills?, question_count? }`; creates an owned persistent session and returns questions. |
+| GET | `/api/ai/interview/{session_id}` | Returns the caller's saved questions, answers, and next question index for resuming. |
+| POST | `/api/ai/interview/{session_id}/answer` | `{ answer }`; evaluates the next answer in the caller's session. |
+| GET | `/api/ai/interview/{session_id}/report` | Returns the caller's practice report; scores are not placement predictors. |
+| POST | `/api/ai/learning-path/generate` | Profile payload; returns a persisted learning path. |
+| PATCH | `/api/ai/learning-path/{path_id}/tasks/{task_index}` | `{ status: NOT_STARTED | IN_PROGRESS | COMPLETED }`; owner-scoped task progress. |
+| POST | `/api/ai/industry/analyze` | Admin only; `{ descriptions: string[] }` actual job descriptions. Skill demand percentages are calculated by the backend from supplied descriptions. |
+| POST | `/api/ai/company-match` | Student-owned `{ student_skills: string[], jobs: [{ company, role, requirements[], eligibility? }] }`; matches only supplied requirements and does not make eligibility decisions. |
+
+AI requests are limited to 20 per user per minute per backend process. Database-backed analyses, interview sessions, and learning paths require the reviewed Prisma schema additions to be migrated before use.

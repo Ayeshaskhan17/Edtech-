@@ -28,6 +28,13 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     client = None
+    from app.ai.service import GeminiService
+    try:
+        application.state.ai_service = GeminiService()
+        logger.info("Gemini configuration is available.")
+    except RuntimeError:
+        application.state.ai_service = None
+        logger.error("AI is disabled: GEMINI_API_KEY and GEMINI_MODEL must both be configured.")
     if os.getenv("DATABASE_URL"):
         try:
             from prisma import Prisma
@@ -45,6 +52,7 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(title="EDULINK API", version="0.2.0", lifespan=lifespan)
+from app.ai.router import router as ai_router
 MAX_FILE_BYTES = 10 * 1024 * 1024
 
 
@@ -534,3 +542,6 @@ async def import_history_detail(import_id: str, actor=Depends(_admin), db=Depend
     if not job:
         raise HTTPException(status_code=404, detail="Import not found for your college.")
     return {"import_id": job.id, "date": job.createdAt.isoformat(), "file_name": job.fileName, "total_records": job.totalRecords, "successful_records": job.successfulRecords, "duplicate_records": job.duplicateRecords, "invalid_records": job.invalidRecords, "status": job.status, "records": json.loads(job.previewData)}
+
+
+app.include_router(ai_router)

@@ -82,6 +82,9 @@ model College {
   departments  Department[]
   memberships  CollegeMembership[]
   students     Student[]
+  aiAnalyses   AIAnalysis[]
+  aiInterviews AIInterviewSession[]
+  learningPaths LearningPath[]
   imports      BulkImportJob[]
   auditEvents  AuditEvent[]
   createdAt    DateTime           @default(now()) @map("created_at")
@@ -187,11 +190,65 @@ model Student {
   department         Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   createdAt          DateTime           @default(now()) @map("created_at")
   updatedAt          DateTime           @updatedAt @map("updated_at")
+  aiAnalyses         AIAnalysis[]
+  aiInterviews       AIInterviewSession[]
+  learningPaths      LearningPath[]
 
   @@unique([collegeId, prn])
   @@unique([collegeId, email])
   @@index([collegeId, departmentId])
   @@map("students")
+}
+
+// AI-generated outputs are scoped to the authenticated student and college.
+// Apply these schema changes through the team's reviewed migration process.
+model AIAnalysis {
+  id        String   @id @default(uuid()) @db.Uuid
+  studentId String   @db.Uuid @map("student_id")
+  collegeId String   @db.Uuid @map("college_id")
+  kind      String
+  result    String   @db.Text
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  college   College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([studentId, kind, createdAt])
+  @@index([collegeId, kind, createdAt])
+  @@map("ai_analyses")
+}
+
+model AIInterviewSession {
+  id           String   @id @default(uuid()) @db.Uuid
+  studentId    String   @db.Uuid @map("student_id")
+  collegeId    String   @db.Uuid @map("college_id")
+  role         String
+  interviewType String  @map("interview_type")
+  difficulty   String
+  questions    String   @db.Text
+  answers      String   @default("[]") @db.Text
+  student      Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  college      College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([studentId, createdAt])
+  @@index([collegeId, createdAt])
+  @@map("ai_interview_sessions")
+}
+
+model LearningPath {
+  id        String   @id @default(uuid()) @db.Uuid
+  studentId String   @db.Uuid @map("student_id")
+  collegeId String   @db.Uuid @map("college_id")
+  result    String   @db.Text
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  college   College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([studentId, createdAt])
+  @@index([collegeId, createdAt])
+  @@map("learning_paths")
 }
 
 model BulkImportJob {

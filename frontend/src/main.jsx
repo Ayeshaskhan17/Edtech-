@@ -16,6 +16,8 @@ import {Reports} from './Reports';
 import {Recruiter} from './Recruiter';
 import StudentImport from './StudentImport';
 import UniversityAdmin from './UniversityAdmin';
+import StudentAI from './StudentAI';
+import IndustryAI from './IndustryAI';
 import {colleges} from './placement';
 import {Overview,Demand,Access} from './Admin';
 import {CalendarDays, ChartColumn, Mail, ScanLine, Gavel, BriefcaseBusiness, ClipboardList} from 'lucide-react';
@@ -29,6 +31,8 @@ const pages = [
   ['/officer','Overview',Overview,LayoutDashboard], ['/officer/cohorts','Cohorts',Reports,ChartColumn],
   ['/officer/students/import','Bulk Import Students',StudentImport,ClipboardList],
   ['/university','University Admin',UniversityAdmin,Building2],
+  ['/ai','AI Career Studio',StudentAI,Layers3],
+  ['/officer/ai-industry','AI Industry Analyzer',IndustryAI,ScanLine],
   ['/officer/demand','Industry Demand',Demand,ScanLine], ['/officer/forecast','Placement Forecast',Intelligence,Layers3],
   ['/officer/mock','Mock Drive Setup',Setup,ClipboardList], ['/officer/mailing','Companies & Mailing',Setup,Mail],
   ['/officer/drives','Drives',Setup,CalendarDays], ['/officer/rules','Eligibility Rules',Setup,Gavel],
@@ -54,7 +58,8 @@ function App() {
   const requested = findPage(pathname);
   const standaloneImport = pathname === '/officer/students/import';
   const standaloneUniversity = pathname === '/university';
-  const standaloneRoute = standaloneImport || standaloneUniversity;
+  const standaloneAI = pathname === '/ai' || pathname === '/officer/ai-industry';
+  const standaloneRoute = standaloneImport || standaloneUniversity || standaloneAI;
   const [, first, second, extra] = pathname.split('/');
   const legacyRole = (first === 'login' || first === 'register') && roles.includes(second) ? second : null;
   const isAuth = !extra && roles.includes(first) && (second === 'login' || second === 'register');
