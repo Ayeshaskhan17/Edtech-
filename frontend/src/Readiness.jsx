@@ -72,6 +72,7 @@ export function Readiness() {
       <Heading title="Placement Readiness">
         Track your round scores, verified requirements and next practice task.
       </Heading>
+      <div><a className="portal-primary eqra-cta" href="/eqra">Build my placement plan</a></div>
       <section className="card">
         <div className="row">
           <h2>Round scores</h2>
@@ -136,7 +137,7 @@ export function Readiness() {
             </div>
           ))}
         </section>
-        <section className="card">
+        <section className="card" id="learning-path">
           <h2>Personal learning path</h2>
           {!tasks.length && (
             <p>No outstanding role gaps. Retake a mock to refresh your practice plan.</p>

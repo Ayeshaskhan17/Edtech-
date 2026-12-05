@@ -1,4 +1,6 @@
 import { sample, statusOf, type Portfolio } from './demo'
+import type { PlacementPlan } from './eqraPlanner'
+import type { EqraChat } from './eqraChat'
 
 export const colleges = ['Northbridge Institute', 'Lakeview College']
 export const roles = {
@@ -71,6 +73,8 @@ export interface Student {
   mentor?: string
   mock?: Attempt
   baselineGaps?: string[]
+  eqraPlan?: PlacementPlan
+  eqraChat?: EqraChat
 }
 export type Kind =
   | 'Verification'

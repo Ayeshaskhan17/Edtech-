@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Heading, useWorkspace, DataTable } from './Workspace'
-import { target, today } from './placement'
+import { roles, target, today } from './placement'
 
 function questionSet(student, role, attempt, bank) {
   const seed = Array.from(student.id + role).reduce(
@@ -52,7 +52,8 @@ function questionSet(student, role, attempt, bank) {
 }
 export function Mock() {
   const { student: s, t, mutate } = useWorkspace()
-  const role = t.mockDrive?.role || target(s)
+  const requestedRole = new URLSearchParams(location.search).get('role')
+  const role = requestedRole && Object.hasOwn(roles, requestedRole) ? requestedRole : t.mockDrive?.role || target(s)
   const run = s.mock
   const history = s.results || []
   const [notice, setNotice] = useState('')
@@ -118,7 +119,7 @@ export function Mock() {
       <Heading title="Mock drive">Three-round practice · simulated grading</Heading>
       {!run ? (
         <section className="card">
-          <h2>{t.mockDrive?.title || role}</h2>{t.mockDrive && <p>{role} · {t.mockDrive.date}</p>}
+          <h2>{!requestedRole && t.mockDrive ? t.mockDrive.title : role}</h2>{!requestedRole && t.mockDrive && <p>{role} · {t.mockDrive.date}</p>}
           <p>
             30 aptitude questions, two coding problems and one role interview. Answers are saved
             after each step.

@@ -236,3 +236,47 @@ details form { margin-top:12px }
 .portal-primary { background:var(--primary); color:var(--surface) }
 .portal-session { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center }
 @media(max-width:700px) { .portal-cards { grid-template-columns:1fr } }
+
+.eqra-cta { display:inline-block }
+.eqra-source,.eqra-tasks { display:grid; list-style:none; margin:0; padding:0; gap:8px }
+.eqra-source li,.eqra-drive { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.eqra-source li { border-bottom:1px solid var(--line); padding-bottom:7px }
+.eqra-source span { color:var(--muted) }
+.eqra-priorities,.eqra-changes ul { padding-left:22px; margin:0 }
+.eqra-priorities { list-style:decimal }
+.eqra-changes ul { list-style:disc }
+.eqra-priorities li { margin-bottom:10px }
+.eqra-priorities p { color:var(--muted); margin-top:3px }
+.eqra-weeks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.eqra-week { display:grid; align-content:start; gap:12px; padding:14px; border:1px solid var(--line); border-radius:7px }
+.eqra-tasks li { display:grid; gap:3px; border-top:1px solid var(--line); padding-top:8px }
+.eqra-tasks p { overflow-wrap:anywhere }
+@media(max-width:840px) { .eqra-weeks { grid-template-columns:1fr } }
+
+.eqra-chat { width:min(100%, 960px); justify-self:center; padding:0; gap:0; height:calc(var(--eqra-viewport, 100dvh) - 120px); min-height:185px; grid-template-rows:auto minmax(0,1fr) auto; align-content:stretch; overflow:hidden }
+.eqra-chat-header { display:flex; align-items:center; gap:12px; padding:9px 15px; border-bottom:1px solid var(--line) }
+.eqra-chat-header img { width:52px; height:46px; object-fit:cover; border-radius:6px; flex:none }
+.eqra-chat-header h1 { font-size:19px }
+.eqra-transcript { overflow:auto; overscroll-behavior:contain; padding:16px; display:flex; flex-direction:column; gap:14px; background:var(--canvas); min-height:0 }
+.eqra-message { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0 }
+.eqra-student { align-items:flex-end }
+.eqra-bubble { padding:9px 12px; max-width:85%; border:1px solid var(--line); border-radius:10px; background:var(--surface); white-space:pre-wrap; overflow-wrap:anywhere }
+.eqra-student .eqra-bubble { background:var(--sky-active); border-color:transparent }
+.eqra-plan { display:grid; gap:9px; width:min(100%, 800px); overflow-wrap:anywhere }
+.eqra-plan .card { padding:13px; gap:9px }
+.eqra-sources[open] > :not(summary) { margin-top:8px }
+.eqra-composer { border-top:1px solid var(--line); background:var(--surface); padding:8px 12px 10px; display:grid; gap:8px }
+.eqra-suggestions { display:flex; gap:6px; overflow-x:auto; padding:2px 3px 4px }
+.eqra-suggestions button { flex:none; padding:5px 8px; font-size:12px }
+.eqra-composer form { grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px }
+.eqra-composer textarea { resize:none; max-height:100px }
+.eqra-composer button:not(.secondary) { min-height:39px }
+@media(max-width:760px) {
+  .eqra-chat { height:calc(var(--eqra-viewport, 100dvh) - 91px) }
+  .eqra-chat-header { padding:6px 9px; gap:8px }
+  .eqra-chat-header h1 { font-size:16px }
+  .eqra-chat-header img { width:42px; height:38px }
+  .eqra-transcript { padding:10px }
+  .eqra-composer { padding:6px 8px 8px }
+  .eqra-composer textarea { font-size:16px }
+}

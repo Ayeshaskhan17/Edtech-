@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AuthForm from './AuthForm';
 import PortalEntry from './PortalEntry';
+import Eqra from './Eqra';
 import { BrandLink } from './Brand';
 import { Dashboard, Profile } from './StudentPages';
 import Skills from './Skills';
@@ -25,7 +26,7 @@ import { GraduationCap, LayoutDashboard, UserRound, Layers3, Plug, ShieldCheck, 
 const pages = [
   ['/dashboard', 'Dashboard', Dashboard, LayoutDashboard], ['/skills', 'My Skill Profile', Skills, Layers3],
   ['/profile', 'Student profile', Profile, UserRound], ['/integrations', 'Integrations', Integrations, Plug],
-  ['/readiness','Placement Readiness',Readiness,Layers3], ['/mock','Mock drive',Mock,GraduationCap], ['/drives','My drives',Drives,Building2],
+  ['/readiness','Placement Readiness',Readiness,Layers3], ['/eqra','EQRA',Eqra,ScanLine], ['/mock','Mock drive',Mock,GraduationCap], ['/drives','My drives',Drives,Building2],
   ['/officer','Overview',Overview,LayoutDashboard], ['/officer/cohorts','Cohorts',Reports,ChartColumn],
   ['/officer/students/import','Bulk Import Students',StudentImport,ClipboardList],
   ['/university','University Admin',UniversityAdmin,Building2],

@@ -24,10 +24,14 @@ function EvidencePanel({ skill, proofs }) {
 }
 
 export default function Skills({ data, update }) {
-  const certificate = new URLSearchParams(location.search).get('add') === 'certificate';
-  const [selected,setSelected] = useState(data.skills[0]?.skill_id);
+  const query = new URLSearchParams(location.search);
+  const add = query.get('add');
+  const requestedSkill = query.get('skill');
+  const skillExists = data.skills.some(skill => skill.skill_id === requestedSkill);
+  const [selected,setSelected] = useState(skillExists ? requestedSkill : data.skills[0]?.skill_id);
   const [filter,setFilter] = useState('All skills');
-  const [form,setForm] = useState(certificate ? (data.skills.length ? 'certificate' : 'claim') : '');
+  const [form,setForm] = useState(add === 'certificate' ? (data.skills.length ? 'certificate' : 'claim') :
+    add === 'evidence' ? (skillExists || (data.skills.length && !requestedSkill) ? 'evidence' : 'claim') : '');
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const visible = data.skills.filter(s => filter === 'All skills' || statusOf(s) === filter);
@@ -43,6 +47,9 @@ export default function Skills({ data, update }) {
       const id = Object.keys(names).find(k=>names[k].toLowerCase()===title.toLowerCase()) || crypto.randomUUID();
       update({ ...data, skills:[...data.skills,{skill_id:id,display_name:title,verification_status:'Claimed',expires_at:null}] });
       setSelected(id); setNotice('Skill claimed.');
+      if (add === 'evidence') {
+        setFilter('All skills'); setForm('evidence'); return;
+      }
     } else {
       const url = values.url.trim();
       if (!/^https?:\/\//i.test(url)) return setError('Use an http or https link.');
@@ -73,7 +80,7 @@ export default function Skills({ data, update }) {
     {notice && <p role="status">{notice}</p>}
     {form === 'resume' && <Resume data={data} close={() => setForm('')}/>}
     {form && form !== 'resume' && <Dialog title={{claim:'Claim a skill',refresh:'Refresh skill evidence',certificate:'Add a certificate',evidence:'Add evidence'}[form]} close={() => setForm('')}>
-      <form onSubmit={submit}>{form === 'claim' ? <label>Skill name<input name="title" required maxLength={80}/></label> : <>
+      <form onSubmit={submit}>{form === 'claim' ? <label>Skill name<input name="title" required maxLength={80} defaultValue={add === 'evidence' ? names[requestedSkill] : ''}/></label> : <>
         <div className="field"><label htmlFor="proof-skill">Skill</label><select id="proof-skill" name="skill" defaultValue={skill?.skill_id}>{data.skills.map(s => <option key={s.skill_id} value={s.skill_id}>{s.display_name}</option>)}</select></div>
         <div className="field"><label htmlFor="proof-kind">Evidence type</label><select id="proof-kind" name="kind" defaultValue={form === 'certificate' ? 'Certificate' : 'Project'}>{['Project','Lab result','Certificate','Competition','Assessment','Mentor sign-off'].map(k=><option key={k}>{k}</option>)}</select></div>
         <label>Proof title<input name="title" required maxLength={120}/></label><label>Proof link<input type="url" name="url" required placeholder="https://example.com/project"/></label></>}
